@@ -432,7 +432,9 @@
     border-radius: 50%;
     background: currentColor;
     flex-shrink: 0;
-    animation: pulse 1.5s infinite;
+    /* v38: three pulses, then still. It used to pulse for as long as the page was open,
+       so the browser redrew the status bar sixty times a second for the whole session. */
+    animation: pulse 1.5s 3;
   }
 
   @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
@@ -443,6 +445,53 @@
     gap: 8px;
   }
   .btn-row.two { grid-template-columns: 1fr 1fr; }
+  .btn-row.one { grid-template-columns: 1fr; }
+
+  /* ── DXF PANEL (v38) — stage · limit · kind, read top to bottom ──
+     Each choice is a radio button drawn as a tile: the word in large type, what it
+     means in small type under it. The chosen tile is lit in the accent colour, so the
+     three answers can be read off the panel at a glance before Download is pressed. */
+  .seg-cap {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: -2px;
+  }
+  .seg { display: grid; gap: 6px; }
+  .seg3 { grid-template-columns: 1fr 1fr 1fr; }
+  .seg2 { grid-template-columns: 1fr 1fr; }
+  .seg-opt { position: relative; display: block; cursor: pointer; }
+  .seg-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .seg-opt span {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-height: 44px; padding: 6px 4px; text-align: center;
+    font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text2);
+    border: 1px solid var(--border2); background: var(--bg3);
+  }
+  .seg-opt small {
+    font-family: var(--mono); font-size: 8.5px; font-weight: 400; letter-spacing: 0.04em;
+    text-transform: none; color: var(--text3); line-height: 1.25;
+  }
+  .seg-opt:hover span { border-color: var(--text2); color: var(--text); }
+  .seg-opt input:checked + span {
+    border-color: var(--accent); color: var(--accent); background: rgba(232,184,75,0.10);
+  }
+  .seg-opt input:checked + span small { color: var(--text2); }
+  .seg-opt input:focus-visible + span { outline: 1px dashed var(--accent); outline-offset: 2px; }
+  .seg-opt.off { cursor: not-allowed; }
+  .seg-opt.off span { opacity: 0.35; }
+  .seg-opt.off:hover span { border-color: var(--border2); color: var(--text2); }
+  .dxf-plan { display: flex; flex-direction: column; gap: 4px; }
+  .dxf-name {
+    font-family: var(--mono); font-size: 10.5px; color: var(--text);
+    word-break: break-all; padding: 6px 8px; border: 1px dashed var(--border2); background: var(--bg);
+  }
+  .dxf-name.long { border-color: var(--accent); }
+  .dxf-what { font-family: var(--mono); font-size: 9.5px; color: var(--text3); line-height: 1.45; }
+  .dxf-what b { color: var(--accent); font-weight: 600; }
 
   /* One group per STAGE in the actions panel (11.09.2026): a caption naming the
      stage and the section that drives it, then its rows. The gauge rows carry a
@@ -757,7 +806,7 @@
       <div class="header-title">DXF <span>Generator</span></div>
       <div class="header-subtitle">ANSI B92.1 / ISO 4156 splines + SPUR &amp; HELICAL gears · v7 · exact polyline · soft-stage grinding stock + HT distortion + rough/finish/gear tables</div>
     </div>
-    <div class="header-badge">KAIZEN TOOL v37 ·SPLINE + GEAR + COATING + HT</div>
+    <div class="header-badge">KAIZEN TOOL v38 ·SPLINE + GEAR + COATING + HT</div>
   </header>
 
   <div class="main">
@@ -832,7 +881,7 @@
               <div class="field">
                 <div class="field-label">Helix angle · 0 = spur <span class="unit">[°]</span></div>
                 <div class="field-name">β (reference)</div>
-                <input type="text" inputmode="decimal" id="beta" value="0" min="0" max="45" step="0.001" oninput="onChange()">
+                <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="beta" value="0" min="0" max="45" step="0.001" oninput="onChange()">
               </div>
               <div class="field">
                 <div class="field-label">Helix hand <span class="unit">[ref]</span></div>
@@ -846,7 +895,7 @@
               <div class="field">
                 <div class="field-label">Profile shift coefficient <span class="unit">[-]</span></div>
                 <div class="field-name">x n (normal)</div>
-                <input type="text" inputmode="decimal" id="xn" value="0" step="0.001" oninput="onChange()">
+                <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="xn" value="0" step="0.001" oninput="onChange()">
               </div>
               <div class="field">
                 <div class="field-label">Gear flank anchor <span class="unit">[input]</span></div>
@@ -894,12 +943,12 @@
             <div class="field">
               <div class="field-label">Number of teeth <span class="unit">[-]</span></div>
               <div class="field-name">z</div>
-              <input type="text" inputmode="decimal" id="z" value="24" min="3" step="1" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="z" value="24" min="3" step="1" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-module">Module <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-module">m</div>
-              <input type="text" inputmode="decimal" id="module" value="2" min="0.0001" step="0.00001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="module" value="2" min="0.0001" step="0.00001" oninput="onChange()">
               <div id="hint-module" style="display:none;font-family:var(--mono);font-size:9px;color:var(--err);margin-top:4px;line-height:1.4"></div>
             </div>
           </div>
@@ -907,19 +956,19 @@
             <div class="field">
               <div class="field-label" id="lbl-D">Pitch diameter <span class="unit">[mm]</span></div>
               <div class="field-name">D</div>
-              <input type="text" inputmode="decimal" id="D" value="48" min="0.1" step="0.00001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="D" value="48" min="0.1" step="0.00001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-Db">Base diameter <span class="unit">[mm]</span></div>
               <div class="field-name">Db</div>
-              <input type="text" inputmode="decimal" id="Db" value="41.569219" min="0.1" step="0.00001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Db" value="41.569219" min="0.1" step="0.00001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
             <div class="field field-wide">
               <div class="field-label" id="lbl-alpha">Pressure angle (ref only) <span class="unit">[°]</span></div>
               <div class="field-name">α</div>
-              <input type="text" inputmode="decimal" id="alpha" value="30" min="1" max="89" step="0.5" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="alpha" value="30" min="1" max="89" step="0.5" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -938,7 +987,7 @@
             <div class="field field-wide">
               <div class="field-label" id="lbl-mtpos">Missing-feature position — ONE MISSING GAP / TOOTH modes only <span class="unit">[°]</span></div>
               <div class="field-name" id="nm-mtpos">θ<sub>miss</sub> · snaps to the nearest space ⌖</div>
-              <input type="text" inputmode="decimal" id="mtpos" value="180" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="mtpos" value="180" step="0.001" oninput="onChange()">
             </div>
           </div>
         </div>
@@ -960,7 +1009,7 @@
                 <option value="iso">ISO TOLERANCE — nominal + letter + grade</option>
                 <option value="limits">LIMITS — enter any two, third computed</option>
               </select>
-              <input type="text" inputmode="decimal" id="Dtip" value="46" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Dtip" value="46" step="0.0001" oninput="onChange()">
               <div id="Dtip_isorow" style="display:none;gap:4px;margin-top:6px">
                 <select id="Dtip_let" onchange="onChange(true)" class="dia-sel" style="flex:3">
                   <option value="h" selected>h</option><option value="js">js</option><option value="j">j</option>
@@ -974,9 +1023,9 @@
                 </select>
               </div>
               <div id="Dtip_limrow" style="display:none;gap:6px;margin-top:4px" title="LIMITS mode: fill any TWO, the third is computed (greyed). ISO mode: all three shown, read-only.">
-                <div class="lim-cell"><div class="lim-lbl">min ↓</div><input class="lim-in" type="text" inputmode="decimal" id="Dtip_bot" placeholder="min" oninput="onLimInput('Dtip','bot')"></div>
-                <div class="lim-cell"><div class="lim-lbl">mid</div><input class="lim-in" type="text" inputmode="decimal" id="Dtip_mid" placeholder="mid" oninput="onLimInput('Dtip','mid')"></div>
-                <div class="lim-cell"><div class="lim-lbl">max ↑</div><input class="lim-in" type="text" inputmode="decimal" id="Dtip_top" placeholder="max" oninput="onLimInput('Dtip','top')"></div>
+                <div class="lim-cell"><div class="lim-lbl">min ↓</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Dtip_bot" placeholder="min" oninput="onLimInput('Dtip','bot')"></div>
+                <div class="lim-cell"><div class="lim-lbl">mid</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Dtip_mid" placeholder="mid" oninput="onLimInput('Dtip','mid')"></div>
+                <div class="lim-cell"><div class="lim-lbl">max ↑</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Dtip_top" placeholder="max" oninput="onLimInput('Dtip','top')"></div>
               </div>
             </div>
             <div class="field">
@@ -987,7 +1036,7 @@
                 <option value="iso">ISO TOLERANCE — nominal + letter + grade</option>
                 <option value="limits">LIMITS — enter any two, third computed</option>
               </select>
-              <input type="text" inputmode="decimal" id="Droot" value="50.4" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Droot" value="50.4" step="0.0001" oninput="onChange()">
               <div id="Droot_isorow" style="display:none;gap:4px;margin-top:6px">
                 <select id="Droot_let" onchange="onChange(true)" class="dia-sel" style="flex:3">
                   <option value="h" selected>h</option><option value="js">js</option><option value="j">j</option>
@@ -1001,9 +1050,9 @@
                 </select>
               </div>
               <div id="Droot_limrow" style="display:none;gap:6px;margin-top:4px" title="LIMITS mode: fill any TWO, the third is computed (greyed). ISO mode: all three shown, read-only.">
-                <div class="lim-cell"><div class="lim-lbl">min ↓</div><input class="lim-in" type="text" inputmode="decimal" id="Droot_bot" placeholder="min" oninput="onLimInput('Droot','bot')"></div>
-                <div class="lim-cell"><div class="lim-lbl">mid</div><input class="lim-in" type="text" inputmode="decimal" id="Droot_mid" placeholder="mid" oninput="onLimInput('Droot','mid')"></div>
-                <div class="lim-cell"><div class="lim-lbl">max ↑</div><input class="lim-in" type="text" inputmode="decimal" id="Droot_top" placeholder="max" oninput="onLimInput('Droot','top')"></div>
+                <div class="lim-cell"><div class="lim-lbl">min ↓</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Droot_bot" placeholder="min" oninput="onLimInput('Droot','bot')"></div>
+                <div class="lim-cell"><div class="lim-lbl">mid</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Droot_mid" placeholder="mid" oninput="onLimInput('Droot','mid')"></div>
+                <div class="lim-cell"><div class="lim-lbl">max ↑</div><input class="lim-in" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="Droot_top" placeholder="max" oninput="onLimInput('Droot','top')"></div>
               </div>
             </div>
           </div>
@@ -1026,7 +1075,7 @@
             <div class="field field-wide">
               <div class="field-label" id="lbl-dform">Form ∅ — involute held true to this ∅ · blank = auto (fillet decides) <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-dform">DFi / DFe (opt)</div>
-              <input type="text" inputmode="decimal" id="DForm" value="" min="0" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="DForm" value="" min="0" step="0.001" oninput="onChange()">
             </div>
           </div>
         </div>
@@ -1054,12 +1103,12 @@
             <div class="field">
               <div class="field-label" id="lbl-smin">Act. space width, mini <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-smin">s min (at pitch ∅)</div>
-              <input type="text" inputmode="decimal" id="smin" value="3.16" min="0.001" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="smin" value="3.16" min="0.001" step="0.0001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-smax">Act. space width, maxi <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-smax">s max (at pitch ∅)</div>
-              <input type="text" inputmode="decimal" id="smax" value="3.2" min="0.001" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="smax" value="3.2" min="0.001" step="0.0001" oninput="onChange()">
             </div>
           </div>
           <!-- EFFECTIVE limits (v29, 28.09.2026). The ACTUAL pair above is what the flanks
@@ -1072,31 +1121,31 @@
             <div class="field">
               <div class="field-label" id="lbl-effmin">Eff. space width, mini — GO gauge <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-effmin">s_v min · blank = GO uses act. mini</div>
-              <input type="text" inputmode="decimal" id="effmin" value="" min="0" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="effmin" value="" min="0" step="0.0001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-effmax">Eff. space width, maxi — reference <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-effmax">s_v max · optional · printed (REF)</div>
-              <input type="text" inputmode="decimal" id="effmax" value="" min="0" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="effmax" value="" min="0" step="0.0001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row tri" id="row-meas">
             <div class="field">
               <div class="field-label" id="lbl-mmin">Between pins, mini <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-mmin">M min / pin ∅</div>
-              <input type="text" inputmode="decimal" id="mmin" value="43.86" min="0.001" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="mmin" value="43.86" min="0.001" step="0.0001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-mmax">Between pins, maxi <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-mmax">M max / pin ∅</div>
-              <input type="text" inputmode="decimal" id="mmax" value="43.9" min="0.001" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="mmax" value="43.9" min="0.001" step="0.0001" oninput="onChange()">
             </div>
             <!-- The pin the two measurements above are taken with — kept beside them,
                  NOT greyed with them: it is used in both anchor modes (06.08.2026) -->
             <div class="field">
               <div class="field-label" id="lbl-pin">Check pin diameter <span class="unit">[mm]</span></div>
               <div class="field-name">d (pin)</div>
-              <input type="text" inputmode="decimal" id="pin" value="3.5" min="0" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="pin" value="3.5" min="0" step="0.001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1113,14 +1162,14 @@
             <div class="field field-wide">
               <div class="field-label" id="lbl-rfil">Root fillet · 0 = auto full <span class="unit">[mm]</span></div>
               <div class="field-name">r (root)</div>
-              <input type="text" inputmode="decimal" id="rfil" value="0" min="0" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="rfil" value="0" min="0" step="0.001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
             <div class="field">
               <div class="field-label" id="lbl-rtip">Tooth tip corner radius · 0 = sharp <span class="unit">[mm]</span></div>
               <div class="field-name" id="nm-rtip">r (tip)</div>
-              <input type="text" inputmode="decimal" id="rtip" value="0" min="0" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="rtip" value="0" min="0" step="0.001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label">Tooth tip break — radius or chamfer <span class="unit">[-]</span></div>
@@ -1134,12 +1183,12 @@
             <div class="field">
               <div class="field-label">Flank segments/side <span class="unit">[-]</span></div>
               <div class="field-name">n_segs</div>
-              <input type="text" inputmode="decimal" id="nsegs" value="13" min="4" max="60" step="1" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="nsegs" value="13" min="4" max="60" step="1" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-start">Start angle — CW from 12 o'clock <span class="unit">[°]</span></div>
               <div class="field-name" id="nm-start">θ₀ · 0 = gap ⌖ top</div>
-              <input type="text" inputmode="decimal" id="start" value="0" step="0.001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="start" value="0" step="0.001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1166,12 +1215,12 @@
             <div class="field">
               <div class="field-label">Stock allowance — added to BASE TANGENT (and root ∅ unless set below) <span class="unit">[mm]</span></div>
               <div class="field-name">a (= 2 × per-face)</div>
-              <input type="text" inputmode="decimal" id="allow" value="0.25" min="0" step="0.01" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="allow" value="0.25" min="0" step="0.01" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label">Base tangent span — teeth · blank = auto <span class="unit">[ext]</span></div>
               <div class="field-name">k (mic over k teeth)</div>
-              <input type="text" inputmode="decimal" id="spank" value="" min="2" step="1" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="spank" value="" min="2" step="1" oninput="onChange()">
             </div>
           </div>
           <!-- Diameter allowances (v32, 13.10.2026): each ∅ has its own value. Root ∅ blank = a,
@@ -1183,7 +1232,7 @@
             <div class="field">
               <div class="field-label" id="lbl-aroot">MAJOR ∅ (root) allowance <span class="unit">[mm]</span></div>
               <div class="field-name">a root · blank = a</div>
-              <input type="text" inputmode="decimal" id="aroot" value="" min="0" step="0.01" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="aroot" value="" min="0" step="0.01" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-tipstock">MINOR ∅ (tips) ground after HT? <span class="unit">[-]</span></div>
@@ -1196,7 +1245,7 @@
             <div class="field">
               <div class="field-label" id="lbl-atip">MINOR ∅ (tips) allowance <span class="unit">[mm]</span></div>
               <div class="field-name">a tip · blank = a</div>
-              <input type="text" inputmode="decimal" id="atip" value="" min="0" step="0.01" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="atip" value="" min="0" step="0.01" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1230,14 +1279,14 @@
             <div class="field">
               <div class="field-label">Gauge root ↔ part tip clearance <span class="unit">[mm]</span></div>
               <div class="field-name">c (blank = 0.25)</div>
-              <input type="text" inputmode="decimal" id="gclr" value="" min="0" step="0.01" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="gclr" value="" min="0" step="0.01" oninput="onChange()">
             </div>
             <!-- v33 (13.10.2026): the GAUGE's own tooth tip break — the part's tip corner field
                  (section 03) shapes the PART's teeth, never the gauge's. Blank = R0.2 as before. -->
             <div class="field">
               <div class="field-label">Gauge tooth tip break R · 0 = sharp <span class="unit">[mm]</span></div>
               <div class="field-name">r gauge tip (blank = 0.2)</div>
-              <input type="text" inputmode="decimal" id="gtip" value="" min="0" step="0.01" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="gtip" value="" min="0" step="0.01" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1287,12 +1336,12 @@
             <div class="field">
               <div class="field-label" id="lbl-coatmin">Coating thickness, mini — PER SURFACE <span class="unit">[mm]</span></div>
               <div class="field-name">c mini (on the surface normal)</div>
-              <input type="text" inputmode="decimal" id="coat_min" value="" min="0" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="coat_min" value="" min="0" step="0.0001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-coatmax">Coating thickness, maxi — PER SURFACE <span class="unit">[mm]</span></div>
               <div class="field-name">c maxi (on the surface normal)</div>
-              <input type="text" inputmode="decimal" id="coat_max" value="" min="0" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="coat_max" value="" min="0" step="0.0001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1368,12 +1417,12 @@
             <div class="field">
               <div class="field-label" id="lbl-htmin">Distortion, mini — PER SURFACE <span class="unit">[mm]</span></div>
               <div class="field-name">d mini (smallest measured)</div>
-              <input type="text" inputmode="decimal" id="ht_min" value="" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="ht_min" value="" step="0.0001" oninput="onChange()">
             </div>
             <div class="field">
               <div class="field-label" id="lbl-htmax">Distortion, maxi — PER SURFACE <span class="unit">[mm]</span></div>
               <div class="field-name">d maxi (largest measured)</div>
-              <input type="text" inputmode="decimal" id="ht_max" value="" step="0.0001" oninput="onChange()">
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="ht_max" value="" step="0.0001" oninput="onChange()">
             </div>
           </div>
           <div class="field-row">
@@ -1568,22 +1617,45 @@
              gauge DXFs — so no stage has a gauge you can download but not tabulate,
              which is how the pre-coating gauge stood until today. ↓ = a file is
              saved, ⎙ = a table opens in a new tab. -->
+        <!-- v38 (15.12.2026) — ONE PANEL FOR EVERY PROFILE DXF. The author's request: the
+             Inspect file for every stage at MIN / MID / MAX, with buttons that stay easy to
+             follow. Three choices read top to bottom — the STAGE, the LIMIT, the KIND of file —
+             then one Download button with the exact file name shown under it before it is
+             pressed. It replaces the separate Generate / Max / Min / Inspect / Soft / Pre- and
+             Post-coat / Pre- and Post-HT DXF buttons; every combination those buttons offered
+             still runs the generator it always ran, so their files are byte-for-byte unchanged.
+             Tables and gauges stay in their stage groups below. -->
+        <div class="btn-group dxf-panel" id="dxf-panel">
+          <div class="btn-cap">DXF files — choose 1, 2 and 3, then download</div>
+          <div class="seg-cap">1 · Stage</div>
+          <div class="seg seg3" role="radiogroup" aria-label="Stage">
+            <label class="seg-opt" id="opt-drawing"><input type="radio" name="dxfstage" value="drawing" checked onchange="onDxfPanel()"><span>Drawing<small>02–06 as entered</small></span></label>
+            <label class="seg-opt" id="opt-soft"><input type="radio" name="dxfstage" value="soft" onchange="onDxfPanel()"><span>Soft<small id="sub-soft">05 · pre-grind</small></span></label>
+            <label class="seg-opt" id="opt-coat-pre"><input type="radio" name="dxfstage" value="coat-pre" onchange="onDxfPanel()"><span>Pre-coat<small id="sub-coat-pre">07</small></span></label>
+            <label class="seg-opt" id="opt-coat-post"><input type="radio" name="dxfstage" value="coat-post" onchange="onDxfPanel()"><span>Post-coat<small id="sub-coat-post">07</small></span></label>
+            <label class="seg-opt" id="opt-ht-pre"><input type="radio" name="dxfstage" value="ht-pre" onchange="onDxfPanel()"><span>Pre-HT<small id="sub-ht-pre">08</small></span></label>
+            <label class="seg-opt" id="opt-ht-post"><input type="radio" name="dxfstage" value="ht-post" onchange="onDxfPanel()"><span>Post-HT<small id="sub-ht-post">08</small></span></label>
+          </div>
+          <div class="seg-cap">2 · Limit</div>
+          <div class="seg seg3" role="radiogroup" aria-label="Limit">
+            <label class="seg-opt"><input type="radio" name="dxflimit" value="min" onchange="onDxfPanel()"><span>Min<small id="sub-min">LMC</small></span></label>
+            <label class="seg-opt"><input type="radio" name="dxflimit" value="mid" checked onchange="onDxfPanel()"><span>Mid<small>the part to make</small></span></label>
+            <label class="seg-opt"><input type="radio" name="dxflimit" value="max" onchange="onDxfPanel()"><span>Max<small id="sub-max">MMC</small></span></label>
+          </div>
+          <div class="seg-cap">3 · File</div>
+          <div class="seg seg2" role="radiogroup" aria-label="Kind of file">
+            <label class="seg-opt"><input type="radio" name="dxfkind" value="profile" checked onchange="onDxfPanel()"><span>Profile<small>to cut · to model</small></span></label>
+            <label class="seg-opt" id="opt-inspect"><input type="radio" name="dxfkind" value="inspect" onchange="onDxfPanel()"><span>Inspect<small id="sub-inspect">pins · ∅ · labels — to check</small></span></label>
+          </div>
+          <button class="primary" id="btn-gen" onclick="downloadPanelDXF()">↓ Download DXF</button>
+          <div class="dxf-plan">
+            <div class="dxf-name" id="dxf-name">—</div>
+            <div class="dxf-what" id="dxf-what"></div>
+          </div>
+        </div>
+
         <div class="btn-group">
-          <div class="btn-cap">Drawing stage — sections 02–06 as entered</div>
-          <button class="primary" id="btn-gen" onclick="generateDXF()">
-            ↓ Generate &amp; Download DXF
-          </button>
-          <!-- v34 (28.10.2026): the same part with every toleranced size at one limit -->
-          <div class="btn-row two">
-            <button onclick="generateLimitDXF('max')" title="Tooth thickness / space width, tip ∅ and root ∅ all at their MAXIMUM limit">↓ Max-limits DXF</button>
-            <button onclick="generateLimitDXF('min')" title="Tooth thickness / space width, tip ∅ and root ∅ all at their MINIMUM limit">↓ Min-limits DXF</button>
-          </div>
-          <!-- v37 (16.11.2026): a file to CHECK each limit in CAD — pins, the measuring line, ∅ arcs, labels -->
-          <div class="btn-row">
-            <button onclick="generateInspectDXF('min')" title="Min-limits profile + 2 pins + a line whose length is the pin measurement + major / form / minor ∅ + root R + info, on own layers">↓ Inspect MIN</button>
-            <button onclick="generateInspectDXF('mid')" title="Mid-limit profile (= the main DXF) + 2 pins + a line whose length is the pin measurement + major / form / minor ∅ + root R + info, on own layers">↓ Inspect MID</button>
-            <button onclick="generateInspectDXF('max')" title="Max-limits profile + 2 pins + a line whose length is the pin measurement + major / form / minor ∅ + root R + info, on own layers">↓ Inspect MAX</button>
-          </div>
+          <div class="btn-cap">Drawing stage — tables &amp; gauges</div>
           <div class="btn-row">
             <button onclick="generateFinishTable()">⎙ Finish Table</button>
             <button onclick="generateGearTable()" title="Drawing-style gear data sheet — GEAR mode only">⎙ Gear Data</button>
@@ -1598,9 +1670,8 @@
         </div>
 
         <div class="btn-group">
-          <div class="btn-cap">Soft stage — section 05, pre-grind roughing</div>
-          <div class="btn-row two">
-            <button onclick="generateSoftDXF()">↓ Soft DXF</button>
+          <div class="btn-cap">Soft stage — section 05 · table &amp; gauges</div>
+          <div class="btn-row one">
             <button onclick="generateRoughTable()">⎙ Rough Stage Table</button>
           </div>
           <div class="btn-cap sub">Soft-stage gauges · derived · drawing limits + stock</div>
@@ -1612,10 +1683,8 @@
         </div>
 
         <div class="btn-group" id="coat-btns-1" style="display:none">
-          <div class="btn-cap">Coating — section 07</div>
-          <div class="btn-row">
-            <button onclick="generateCoatDXF('pre')">↓ Pre-coat DXF</button>
-            <button onclick="generateCoatDXF('post')">↓ Post-coat DXF</button>
+          <div class="btn-cap">Coating — section 07 · table &amp; gauges</div>
+          <div class="btn-row one">
             <button onclick="generateCoatTable()">⎙ Coating Table</button>
           </div>
           <div id="coat-btns-2">
@@ -1635,10 +1704,8 @@
         </div>
 
         <div class="btn-group" id="ht-btns-1" style="display:none">
-          <div class="btn-cap">HT distortion — section 08</div>
-          <div class="btn-row">
-            <button onclick="generateHtDXF('pre')">↓ Pre-HT DXF</button>
-            <button onclick="generateHtDXF('post')">↓ Post-HT DXF</button>
+          <div class="btn-cap">HT distortion — section 08 · table &amp; gauges</div>
+          <div class="btn-row one">
             <button onclick="generateHtTable()">⎙ HT Table</button>
           </div>
           <div id="ht-btns-2">
@@ -2995,8 +3062,12 @@ function buildGeometry(p) {
   // sits on that point, so a pin on the DXF reads the true value at ANY segment
   // count, and the segment count (Creo's load) is unchanged. Every limit / stage /
   // gauge build places its own point, because each is built by this function with
-  // its own band. Not for gears (balls, helix) or the alternate patterns (their
-  // pin readout is not a physical measurement).
+  // its own band. Not for gears (balls, helix) or the alternate patterns.
+  // v38 (15.12.2026): a MISSING-GAP part does have a physical pin value — it is cut as a
+  // normal z/2 spline, and balls in two of its cut spaces read the z/2-fold value the
+  // Machine Setup table prints (1087401: 47.2209 mid). Its flank points are still left
+  // as they were (its profile files stay byte-identical); only WHERE the pin touches is
+  // worked out, for the DXF check and the Inspect file. The file then reads ~0.5 µm off.
   // Largest gap between a chord and the true involute over a set of flank params
   // (all flanks are rotated / mirrored copies of the reference one)
   const chordDevMax = (ts) => {
@@ -3043,6 +3114,18 @@ function buildGeometry(p) {
         pinContact = { snapped: false, dia: dC, nSegs: n_segs,
                        why: (frac <= 1e-6) === internal ? 'tip corner' : 'root fillet' };
       }
+    }
+  } else if (p.pin > 0 && p.altGap && !p.gear) {
+    // v38 — missing gap: report where the pin touches, move no flank point
+    const RcC = pinCentreFor(wm, p.pin);
+    if (RcC !== null) {
+      const tC   = distToFlank(RcC * Math.cos(thRef), RcC * Math.sin(thRef), rb, phi0Ref, tmax).t;
+      const frac = (tC - tA) / (tB - tA);
+      const dC   = 2 * rb * Math.sqrt(1 + tC * tC);
+      pinContact = (frac > 1e-6 && frac < 1 - 1e-6)
+        ? { snapped: false, onInvolute: true, dia: dC, nSegs: n_segs }
+        : { snapped: false, dia: dC, nSegs: n_segs,
+            why: (frac <= 1e-6) === internal ? 'tip corner' : 'root fillet' };
     }
   }
   if (!tSamples.length) for (let k = 0; k <= n_segs; k++) tSamples.push(tA + (tB - tA) * k / n_segs);
@@ -3302,7 +3385,8 @@ function buildGeometry(p) {
 // Measures the pins ON THE FILE'S OWN LINES AND ARCS — exactly what the author does in Creo
 // (two circles tangent to the flanks, distance over them) — and compares it with the
 // true-involute value the readout has always shown. Returns null where a pin reading
-// is not a physical measurement (no pin, gears, alternate patterns).
+// is not a physical measurement (no pin, gears, missing-TOOTH patterns). v38: a
+// missing-GAP part is measured — in two of its z/2 cut spaces (see buildGeometry).
 //   M       : over / between pins measured on the DXF as written
 //   err     : M − true value (≈ 0 since the v36 break point; it would show the
 //             chord error on any build where the point could not be placed)
@@ -3310,7 +3394,7 @@ function buildGeometry(p) {
 //             (Creo extends that line) instead of through the point itself
 //   centres : the two seated pin centres + their spaces' angles (for the Inspect DXF)
 function dxfPinCheck(p, g, preferTh) {
-  if (!g || g.pinM === null || !(p.pin > 0) || p.gear || p.altAny || !g.entities) return null;
+  if (!g || g.pinM === null || !(p.pin > 0) || p.gear || p.altTooth || !g.entities) return null;
   const TAU = 2 * Math.PI, z = p.z, r = p.pin / 2, internal = g.internal;
   const ok = i => { i = ((i % z) + z) % z;
     return i !== g.missGap && !(g.missT >= 0 && (i === g.missT || i === (g.missT + 1) % z)); };
@@ -3396,6 +3480,7 @@ function dxfCheckNote(p, g) {
   if (!c) return '';
   const pc = c.contact;
   const where = pc && pc.snapped ? ` · PIN ON THE POINT BETWEEN SEG ${pc.segTip}|${pc.segTip + 1} FROM TIP`
+              : pc && pc.onInvolute ? ` · PIN ON THE INVOLUTE AT Ø${fromMM(pc.dia, 3)} (MISSING GAP — NO BREAK POINT)`
               : pc ? ` · ⚠ PIN TOUCHES THE ${pc.why.toUpperCase()}` : '';
   return ` · DXF ${g.internal ? 'BTWN' : 'OVER'} PINS ${fromMM(c.M, 4)} (Δ ${fmtDelta(c.err)})${where}`;
 }
@@ -3459,6 +3544,8 @@ function updateReadout(p, g) {
     : pc.snapped
     ? 'the point between segment '+pc.segTip+' and '+(pc.segTip+1)+' of '+pc.nSegs+' · ∅'+fromMM(pc.dia,3)
       + (chk.creoErr !== null ? ' · tangent to one line instead: ≤ '+fromMM(chk.creoErr,4) : '')
+    : pc.onInvolute
+    ? 'the involute at ∅'+fromMM(pc.dia,3)+' · missing gap: no break point there, so the file reads the Δ above'
     : '⚠ the '+pc.why+' (∅'+fromMM(pc.dia,3)+') — not the involute';
   // Soft-stage (pre-HT) quick check: over/between pins at the MID of the offset band
   let softTxt = '—';
@@ -3536,7 +3623,7 @@ function clearReadout() {
 function setStatus(msg, type='') {
   const el=document.getElementById('status');
   el.className='status-bar'+(type?' '+type:'');
-  el.innerHTML=`<span class="status-dot" style="opacity:${type?1:0.3};animation:${type?'pulse 1.5s infinite':'none'}"></span><span>${msg}</span>`;
+  el.innerHTML=`<span class="status-dot" style="opacity:${type?1:0.3};animation:${type?'pulse 1.5s 3':'none'}"></span><span>${msg}</span>`;
 }
 
 // ── ON CHANGE ─────────────────────────────────────────────────────
@@ -3624,6 +3711,7 @@ function recompute() {
   showResolvedDims();
   const p=getParams();
   syncDerived(p);
+  try { refreshDxfPanel(p); } catch (e) { /* the panel never blocks a recompute */ }
   const err=validate(p);
   if (!err) {
     try {
@@ -4192,14 +4280,38 @@ function generateLimitDXF(which) {
 // as labelled arcs over a sector (full circles would bury the teeth); the root radius,
 // labelled REF when the tool solved it; and an info block. Each group on its own layer so it
 // can be switched off. The plain DXFs are unchanged. Text is ASCII (DIA, DEG) for Creo.
-function inspectParams(p, which) {
+// v38 (15.12.2026): any STAGE, not only the drawing — the stage's own params and band
+// (stageParams), then the same MIN / MAX step as the drawing. stage omitted = 'drawing',
+// which returns exactly what v37 returned.
+function inspectParams(p, which, stage) {
   const g = buildGeometry(p);
-  if (which === 'mid') return { pp: p, gg: g };
-  const pp = limitParams(p, g, which);
-  return { pp, gg: buildGeometry(pp) };
+  const st = stageParams(p, g, stage || 'drawing');
+  if (which === 'mid') return { pp: st.sp, gg: st.gs, st, g };
+  const pp = limitParams(st.sp, st.gs, which);
+  return { pp, gg: buildGeometry(pp), st, g };
 }
-function buildInspectDXF(p, which) {
-  const { pp, gg } = inspectParams(p, which);
+// One info line saying what the stage did to the drawing — none for the drawing itself,
+// so the drawing stage's Inspect file is v37's line for line.
+function inspectStageLine(p, g, st) {
+  if (st.stage === 'drawing') return '';
+  if (st.isDrawing) return 'THIS STAGE IS THE DRAWING STAGE - SECTIONS 02-06 AS ENTERED, UNSHIFTED';
+  const f4 = v => (+v).toFixed(4);
+  const d4 = v => Math.abs(v) < 5e-5 ? '0.0000' : (v > 0 ? '+' : '') + v.toFixed(4);
+  const sgn = (p.stype !== 'external') ? -1 : 1;
+  if (st.stage === 'soft')
+    return `SOFT STAGE - STOCK ${f4(p.allow)} ON THE BASE TANGENT - VS THE DRAWING: ROOT DIA ${d4(sgn * softRootA(p))}` +
+           ` - TIP DIA ${softTipA(p) > 0 ? d4(sgn * softTipA(p)) : 'UNCHANGED'} - SECTION 05`;
+  if (st.stage.startsWith('coat-'))
+    return `COATING ${f4(p.coatMin)} TO ${f4(p.coatMax)} PER SURFACE - THE DRAWING IS THE ` +
+           `${p.coatDir === 'post' ? 'COATED' : 'BARE'} PART - SECTION 07`;
+  const d = htOffsets(p, g);
+  return `HT DISTORTION ${d4(d.lo)} TO ${d4(d.hi)} PER SURFACE (+ = MATERIAL OUTWARD) - ` +
+         `${p.htMode === 'narrow' ? 'BAND NARROWED' : 'MID SHIFTED'} - THE DRAWING IS THE ` +
+         `${p.htDir === 'post' ? 'POST-HT' : 'PRE-HT'} PART - SECTION 08`;
+}
+function buildInspectDXF(p, which, stage) {
+  const { pp, gg, st, g } = inspectParams(p, which, stage);
+  const sp = st.sp;                                              // the stage's params — its own ∅ bands
   const internal = gg.internal, TAU = 2 * Math.PI, DEG = Math.PI / 180;
   const f4 = v => (+v).toFixed(4);
   const d4 = v => Math.abs(v) < 5e-5 ? '0.0000' : (v > 0 ? '+' : '') + v.toFixed(4);
@@ -4233,13 +4345,18 @@ function buildInspectDXF(p, which) {
     if (which === 'mid') return ok ? `TOL ${f4(Math.min(B.top, B.bot))}/${f4(Math.max(B.top, B.bot))} - MID` : 'EXACT';
     return ok ? `${which.toUpperCase()} LIMIT` : 'EXACT - NO BAND ENTERED';
   };
-  const tipTxt  = band(p.DtipBand), rootTxt = gg.singleR ? 'FOLLOWS THE SINGLE FILLET' : band(p.DrootBand);
+  const tipTxt  = band(sp.DtipBand), rootTxt = gg.singleR ? 'FOLLOWS THE SINGLE FILLET' : band(sp.DrootBand);
   const dias = internal
     ? [['MAJOR', rootDia, rootTxt + ' - ROOT'], ['MINOR', tipDia, tipTxt + ' - TIP']]
     : [['MAJOR', tipDia,  tipTxt  + ' - TIP'],  ['MINOR', rootDia, rootTxt + ' - ROOT']];
-  const formRow = pp.DForm > 0
+  // v38: a stage other than the drawing has DForm = 0 by design (its fillet carries the
+  // offset), so "no drawing value entered" would be false there — it names what it is instead.
+  const stageOwn = st.stage !== 'drawing' && !st.isDrawing;
+  const formRow = (!stageOwn && pp.DForm > 0)
     ? ['FORM', pp.DForm, `DRAWING - INVOLUTE TRUE TO DIA ${f4(gg.tangDia)} IN THIS FILE`]
-    : ['FORM', gg.tangDia, 'DERIVED - NO DRAWING VALUE ENTERED'];
+    : !stageOwn ? ['FORM', gg.tangDia, 'DERIVED - NO DRAWING VALUE ENTERED']
+    : pp.DFormSpec > 0 ? ['FORM', pp.DFormSpec, `DRAWING FORM DIA MOVED TO THIS STAGE - INVOLUTE TRUE TO DIA ${f4(gg.tangDia)} IN THIS FILE`]
+    : ['FORM', gg.tangDia, 'THIS STAGE - WHERE THE INVOLUTE MEETS THE FILLET IN THIS FILE'];
   const rows = [dias[0], formRow, dias[1]];
   const half = [30, 24, 18];
   const XL = ro + 4 * hT, Ytop = ro * Math.sin(32 * DEG) + 4 * hT, dY = 2.4 * hT;
@@ -4271,19 +4388,37 @@ function buildInspectDXF(p, which) {
     : `${which.toUpperCase()} LIMITS - ${(which === 'max') !== internal ? 'MMC MOST MATERIAL' : 'LMC LEAST MATERIAL'}`;
   const pc = chk ? chk.contact : null;
   const now = new Date(), dd = n => String(n).padStart(2, '0');
+  const stageTxt = st.stage === 'drawing' ? ''
+    : DXF_STAGES[st.stage].cap + (st.isDrawing ? ' (= DRAWING STAGE)' : '') + ' - ';
+  // v38 — MISSING GAP z(Z): it is cut as a normal z-tooth spline (p.z = Z/2 here), so the
+  // pins sit in two of its z cut spaces and read the z-fold value the Machine Setup table
+  // prints. The drawing's pin value is for the full Z and cannot be measured on the part.
+  // On an EXTERNAL one the "tooth" this file was built from is the wide land: say so.
+  const altG = !!p.altGap, pitchF = Math.PI * p.D / p.zFull;
+  const altLines = !altG ? [] : [
+    `MISSING-GAP SPLINE ${p.z}(${p.zFull}) - CUT AS A NORMAL ${p.z}-TOOTH SPLINE - ${p.zFull}T MODULE ${(p.D / p.zFull).toFixed(4)}` +
+      ` - PINS SIT IN 2 OF THE ${p.z} CUT SPACES`,
+    `THE DRAWING PIN VALUE IS FOR THE FULL ${p.zFull}-TOOTH SPLINE - REFERENCE ONLY - IT CANNOT BE MEASURED ON THIS PART`];
+  const swLine = (altG && !internal)
+    ? `ACTUAL LAND THICKNESS AT PITCH DIA ${f4(gg.swMid)} = ${p.zFull}T TOOTH ${f4(gg.swMid - pitchF)} + 1 PITCH ${f4(pitchF)}`
+    : `ACTUAL ${internal ? 'SPACE WIDTH' : 'TOOTH THICKNESS'} AT PITCH DIA ${f4(gg.swMid)}`;
   const info = [
-    `INSPECT DXF - ${((document.getElementById('partno') || {}).value || p.fname || '').replace(/[^\x20-\x7E]/g, '')} - ${lim}`,
+    `INSPECT DXF - ${((document.getElementById('partno') || {}).value || p.fname || '').replace(/[^\x20-\x7E]/g, '')} - ${stageTxt}${lim}`,
     `${internal ? 'INTERNAL' : 'EXTERNAL'} SPLINE - Z ${p.z} - MODULE ${m.toFixed(4)} - PA ${gg.alphaDeg.toFixed(2)} DEG - PITCH DIA ${f4(p.D)} - BASE DIA ${f4(p.Db)}`,
-    `ACTUAL ${internal ? 'SPACE WIDTH' : 'TOOTH THICKNESS'} AT PITCH DIA ${f4(gg.swMid)}`,
+    ...altLines,
+    inspectStageLine(p, g, st),
+    swLine,
     chk ? `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(gg.pinM)} TRUE INVOLUTE - ${f4(chk.M)} IN THIS FILE (DIFF ${d4(chk.err)})`
         : 'NO PIN DIAMETER ENTERED - NO PINS DRAWN',
     !pc ? '' : pc.snapped
       ? `PIN TOUCHES THE POINT BETWEEN FLANK SEGMENTS ${pc.segTip} AND ${pc.segTip + 1} COUNTED FROM THE TOOTH TIP - CONTACT DIA ${f4(pc.dia)}`
+      : pc.onInvolute
+      ? `PIN TOUCHES THE INVOLUTE AT DIA ${f4(pc.dia)} - NO FLANK BREAK POINT THERE ON A MISSING-GAP PART, HENCE THE DIFF ABOVE`
       : `WARNING - THE PIN TOUCHES THE ${pc.why.toUpperCase()} AT DIA ${f4(pc.dia)} - NOT THE INVOLUTE`,
     `FLANK ${gg.nSegs} SEGMENTS PER SIDE - MAX ${f4(gg.flankDevMax)} OFF THE TRUE INVOLUTE`,
     'ROOT ' + rootR + (gg.tipFillet ? (gg.tipChamfer ? ` - TIP CHAMFER ${f4(gg.tipR)} X 45 DEG` : ` - TIP R ${f4(gg.tipR)}`) : ' - TIP SHARP'),
     'LAYERS PROFILE / INSPECT_PINS / INSPECT_DIAS / INSPECT_TEXT - ALL DIMENSIONS MM',
-    `SPLINE GENERATOR v37 - ${dd(now.getDate())}.${dd(now.getMonth() + 1)}.${now.getFullYear()}`
+    `SPLINE GENERATOR v38 - ${dd(now.getDate())}.${dd(now.getMonth() + 1)}.${now.getFullYear()}`
   ].filter(Boolean);
   info.forEach((s, i) => T(-ro, -ro - 2.5 * hI - i * 1.7 * hI, s, hI));
 
@@ -4314,34 +4449,212 @@ function buildInspectDXF(p, which) {
     if (e.kind === 'TEXT')   out.push(`0\nTEXT\n${head}\n10\n${fmt(e.x)}\n20\n${fmt(e.y)}\n30\n0.0\n40\n${fmt(e.h)}\n1\n${e.s}`);
   }
   out.push('0\nENDSEC\n0\nEOF');
-  return { dxf: out.join('\n'), pp, gg, chk, ents };
+  return { dxf: out.join('\n'), pp, gg, chk, ents, st };
 }
-function generateInspectDXF(which) {
+// Why there is no Inspect file for this part, or '' when there is. Gears are measured over
+// balls along the helix (Gear Data table). MISSING-TOOTH patterns: their pins would sit in
+// the wide spaces, which needs a ball sized for those, and no real part has checked it yet.
+function inspectBlocked(p) {
+  if (p.gear) return 'the Inspect DXF is not for gears — a gear is measured over balls (see the Gear Data table)';
+  if (p.altTooth) return 'the Inspect DXF is not available for MISSING-TOOTH patterns yet — its pins would sit in the wide spaces, which needs a ball sized for them, and that has not been checked against a real part';
+  return '';
+}
+function generateInspectDXF(which, stage) {
+  stage = stage || 'drawing';
   const p = getParams();
   const err = validate(p);
   if (err) { setStatus('ERROR: ' + err, 'err'); return; }
-  if (p.gear || p.altAny) {
-    setStatus('ERROR: the Inspect DXF is for plain splines — a gear is measured over balls, and the alternate patterns have no physical pin value', 'err');
-    return;
-  }
+  // v38: missing-GAP parts are allowed (pins in two of the z/2 cut spaces — buildGeometry)
+  const why = inspectBlocked(p);
+  if (why) { setStatus('ERROR: ' + why, 'err'); return; }
+  const cap = stage === 'drawing' ? '' : DXF_STAGES[stage].cap + ' ';
   document.getElementById('btn-gen').disabled = true;
-  setStatus('GENERATING ' + which.toUpperCase() + ' INSPECT DXF…');
+  setStatus('GENERATING ' + cap + which.toUpperCase() + ' INSPECT DXF…');
   setTimeout(() => {
     try {
-      const r = buildInspectDXF(p, which);
-      const fname = p.fname.replace(/\.dxf$/i, '') + '_INSPECT_' + which.toUpperCase() + '.dxf';
+      const r = buildInspectDXF(p, which, stage);
+      const fname = r.st.sp.fname.replace(/\.dxf$/i, '') + '_INSPECT_' + which.toUpperCase() + '.dxf';
       const dl = saveBlob(r.dxf, fname, 'application/dxf');
+      const pcI = r.chk ? r.chk.contact : null, badTouch = !!(pcI && !pcI.snapped && !pcI.onInvolute);
       const pinTxt = r.chk
         ? ` · THE LINE = ${r.gg.internal ? 'BTWN' : 'OVER'} PINS ${fromMM(r.chk.M, 4)}${unitSuffix()} (Δ ${fmtDelta(r.chk.err)})`
-          + (r.chk.contact && !r.chk.contact.snapped ? ' · ⚠ PIN TOUCHES THE ' + r.chk.contact.why.toUpperCase() : '')
+          + (p.altGap ? ` · ${p.z}-FOLD — THE DRAWING'S ${p.zFull}T PIN VALUE IS REFERENCE ONLY` : '')
+          + (badTouch ? ' · ⚠ PIN TOUCHES THE ' + pcI.why.toUpperCase() : '')
         : ' · ⚠ NO PIN ∅ — NO PINS DRAWN';
-      setStatus(`✓ SAVED — ${fname} · ${which.toUpperCase()} · PROFILE + PINS + MEASURING LINE + MAJOR / FORM / MINOR ∅ + ROOT R + INFO · OWN LAYERS${pinTxt}`,
-                (r.chk && (!r.chk.contact || r.chk.contact.snapped)) ? 'ok' : 'warn');
+      const stTxt = stage === 'drawing' ? '' : DXF_STAGES[stage].cap + (r.st.isDrawing ? ' (= THE DRAWING STAGE)' : '') + ' · ';
+      setStatus(`✓ SAVED — ${fname} · ${stTxt}${which.toUpperCase()} · PROFILE + PINS + MEASURING LINE + MAJOR / FORM / MINOR ∅ + ROOT R + INFO · OWN LAYERS${pinTxt}`,
+                (r.chk && !badTouch) ? 'ok' : 'warn');
       addFallbackLink(dl, fname);
-      histRecord('inspect-' + which);
+      histRecord(stage === 'drawing' ? 'inspect-' + which : 'inspect-' + stage + '-' + which);
     } catch (e) { setStatus('ERROR: ' + e.message, 'err'); }
     document.getElementById('btn-gen').disabled = false;
   }, 10);
+}
+
+// ── DXF PANEL (v38, 15.12.2026) ──────────────────────────────────────────
+// The author's request: an Inspect file for EVERY stage at MIN / MID / MAX, and buttons that
+// stay easy to follow. One panel — stage, limit, kind of file — and one Download button, with
+// the file name it will write shown under it before it is pressed. Each choice that an old
+// button offered runs that button's generator unchanged (Generate, Max/Min-limits, Inspect,
+// Soft, Pre/Post-coat, Pre/Post-HT), so those files are byte-for-byte what they were. The two
+// new kinds — a stage's MIN / MAX profile and a stage's Inspect file — take the stage's own
+// params and band (stageParams) through the same limitParams / Inspect code as the drawing.
+const DXF_STAGES = {
+  'drawing':   { sfx: '',           cap: 'DRAWING STAGE', what: 'drawing-stage' },
+  'soft':      { sfx: '_SOFT',      cap: 'SOFT STAGE',    what: 'soft-stage (section 05 stock on)' },
+  'coat-pre':  { sfx: '_PRE_COAT',  cap: 'PRE-COAT',      what: 'pre-coat' },
+  'coat-post': { sfx: '_POST_COAT', cap: 'POST-COAT',     what: 'post-coat' },
+  'ht-pre':    { sfx: '_PRE_HT',    cap: 'PRE-HT',        what: 'pre-HT' },
+  'ht-post':   { sfx: '_POST_HT',   cap: 'POST-HT',       what: 'post-HT' },
+};
+// One stage's params + geometry, built from the drawing stage's (p, g). isDrawing = this stage
+// IS the one sections 02–06 describe ('drawing', or the coat / HT stage named in 07 / 08).
+// The SOFT stage gets its own ∅ bands here: the drawing band moved by the section-05 stock,
+// same width — exactly as the Rough Stage Table prints them — so its MIN / MAX move the root
+// (and a ground tip) with the stock. softParams itself is untouched, so every soft output
+// that existed before v38 is unchanged.
+function stageParams(p, g, stage) {
+  const S = DXF_STAGES[stage];
+  if (!S) throw new Error('unknown stage ' + stage);
+  if (stage === 'drawing') return { sp: p, gs: g, isDrawing: true, stage };
+  const base = p.fname.replace(/\.dxf$/i, '');
+  let sp, isDrawing = false;
+  if (stage === 'soft') {
+    if (!(p.allow > 0)) throw new Error('the soft stage needs a stock allowance > 0 (section 05)');
+    sp = softParams(p, g);
+    const sgn = (p.stype !== 'external') ? -1 : 1;
+    const sh = (B, a) => (B && !isNaN(B.mid)) ? { mid: B.mid + sgn * a, top: B.top + sgn * a, bot: B.bot + sgn * a } : B;
+    sp.DtipBand  = sh(p.DtipBand,  softTipA(p));
+    sp.DrootBand = sh(p.DrootBand, softRootA(p));
+  } else if (stage.startsWith('coat-')) {
+    if (!p.coatOn) throw new Error('turn Coating ON in section 07 first');
+    const cp = coatParams(p, g, stage.slice(5));
+    isDrawing = (cp === p);
+    sp = Object.assign({}, cp);
+  } else {
+    if (!p.htOn) throw new Error('turn HT distortion ON in section 08 first');
+    const hp = htParams(p, g, stage.slice(3));
+    isDrawing = (hp === p);
+    sp = Object.assign({}, hp);
+  }
+  sp.fname = base + S.sfx;
+  return { sp, gs: isDrawing ? g : buildGeometry(sp), isDrawing, stage };
+}
+
+// A stage's MIN / MAX profile — generateLimitDXF's step on that stage's own band.
+function generateStageLimitDXF(stage, which) {
+  const p = getParams();
+  const err = validate(p);
+  if (err) { setStatus('ERROR: ' + err, 'err'); return; }
+  const cap = DXF_STAGES[stage].cap;
+  document.getElementById('btn-gen').disabled = true;
+  setStatus('GENERATING ' + cap + ' ' + which.toUpperCase() + '-LIMITS DXF…');
+  setTimeout(() => {
+    try {
+      const g  = buildGeometry(p);                     // drawing stage — resolves the s/t band
+      const st = stageParams(p, g, stage);
+      const lp = limitParams(st.sp, st.gs, which);
+      const dxf = buildDXFString(lp);
+      const fname = lp.fname + '.dxf';
+      const dl = saveBlob(dxf, fname, 'application/dxf');
+      const gl = buildGeometry(lp);
+      const internal = gl.internal;
+      const mat = (which === 'max') !== internal ? 'MMC — most material' : 'LMC — least material';
+      const noBand = lp.limitNoBand.length ? ' · ⚠ NO BAND ON ' + lp.limitNoBand.join(' + ').toUpperCase() + ' — EXACT VALUE USED' : '';
+      setStatus(`✓ SAVED — ${fname} · ${cap}${st.isDrawing ? ' (= THE DRAWING STAGE)' : ''} · ${which.toUpperCase()} LIMITS (${mat})` +
+                ` · ${internal ? 'SPACE' : 'TOOTH'} ${fromMM(lp.smax,4)} · TIP Ø${fromMM(lp.Dtip,4)} · ROOT Ø${fromMM(lp.Droot,4)}` +
+                ` · ${internal ? 'BTWN' : 'OVER'} PINS ${gl.pinM !== null ? fromMM(gl.pinM,4) : '—'}${unitSuffix()}` +
+                ` · ${gl.fullFillet ? 'FULL FILLET' : 'CORNER FILLETS'}${dxfCheckNote(lp, gl)}${noBand}`, noBand ? 'warn' : 'ok');
+      addFallbackLink(dl, fname);
+      histRecord('limit-' + stage + '-' + which);
+    } catch (e) { setStatus('ERROR: ' + e.message, 'err'); }
+    document.getElementById('btn-gen').disabled = false;
+  }, 10);
+}
+
+function dxfPanelSel() {
+  const v = (n, d) => { const el = document.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : d; };
+  return { stage: v('dxfstage', 'drawing'), limit: v('dxflimit', 'mid'), kind: v('dxfkind', 'profile') };
+}
+// The file a choice writes. The names are the ones each old button wrote; the new kinds add
+// _MIN_LIMITS / _INSPECT_MIN after the stage. Worked out from the name alone — nothing is
+// built — so it is cheap enough to refresh on every keystroke.
+function dxfPanelName(p, sel) {
+  if (sel.stage === 'drawing' && sel.limit === 'mid' && sel.kind === 'profile')
+    return p.fname.endsWith('.dxf') ? p.fname : p.fname + '.dxf';           // generateDXF's own rule
+  const L = sel.limit.toUpperCase();
+  return p.fname.replace(/\.dxf$/i, '') + DXF_STAGES[sel.stage].sfx
+       + (sel.kind === 'inspect' ? '_INSPECT_' + L : (sel.limit === 'mid' ? '' : '_' + L + '_LIMITS')) + '.dxf';
+}
+function dxfPanelWhat(p, sel) {
+  const internal = p.stype !== 'external';
+  const isDwg = (sel.stage === 'coat-' + p.coatDir && p.coatOn) || (sel.stage === 'ht-' + p.htDir && p.htOn);
+  const st = DXF_STAGES[sel.stage].what + (isDwg ? ' (= the drawing stage)' : '');
+  const lim = sel.limit === 'mid' ? 'at the mid of every tolerance'
+    : 'with the ' + (internal ? 'space width' : 'tooth thickness') + ', tip ∅ and root ∅ all at their '
+      + sel.limit.toUpperCase() + ' limit — ' + (((sel.limit === 'max') !== internal) ? 'MMC, most material' : 'LMC, least material');
+  return sel.kind === 'inspect'
+    ? `Inspect file: the ${st} profile ${lim}, with 2 pins, a line whose length is the pin measurement, the major / form / minor ∅ and labels — to check in CAD, not to cut.`
+    : `The ${st} profile ${lim}.`;
+}
+// Keeps the panel honest about what is on offer: coat / HT stages only while 07 / 08 is ON,
+// the soft stage greyed without stock, Inspect greyed for gears and missing-tooth patterns, MIN /
+// MAX labelled as the material condition for this part type, and the stage that IS the
+// drawing marked. A choice that stops being available falls back to Drawing / Profile.
+function refreshDxfPanel(p) {
+  if (!document.getElementById('dxf-panel')) return;
+  p = p || getParams();
+  const internal = p.stype !== 'external';
+  const show = (id, on) => { document.getElementById(id).style.display = on ? '' : 'none'; };
+  const able = (id, on, why) => {
+    const el = document.getElementById(id);
+    el.querySelector('input').disabled = !on;
+    el.classList.toggle('off', !on);
+    el.title = on ? '' : why;
+  };
+  show('opt-coat-pre', p.coatOn); show('opt-coat-post', p.coatOn);
+  show('opt-ht-pre', p.htOn);     show('opt-ht-post', p.htOn);
+  able('opt-soft', p.allow > 0, 'Enter a stock allowance in section 05');
+  document.getElementById('sub-soft').textContent = p.allow > 0 ? '05 · pre-grind' : '05 · no stock';
+  document.getElementById('sub-coat-pre').textContent  = p.coatDir === 'pre'  ? '= drawing' : 'machine to';
+  document.getElementById('sub-coat-post').textContent = p.coatDir === 'post' ? '= drawing' : 'coated';
+  document.getElementById('sub-ht-pre').textContent    = p.htDir === 'pre'    ? '= drawing' : 'cut to';
+  document.getElementById('sub-ht-post').textContent   = p.htDir === 'post'   ? '= drawing' : 'after HT';
+  document.getElementById('sub-min').textContent = internal ? 'MMC · most material' : 'LMC · least material';
+  document.getElementById('sub-max').textContent = internal ? 'LMC · least material' : 'MMC · most material';
+  const insWhy = inspectBlocked(p), insOk = !insWhy;
+  able('opt-inspect', insOk, insWhy ? 'The ' + insWhy.replace(/^the /, '') : '');
+  document.getElementById('sub-inspect').textContent = insOk ? 'pins · ∅ · labels — to check'
+    : p.gear ? 'not for gears' : 'not for missing-tooth';
+  const fallBack = (name, val) => {
+    const c = document.querySelector('input[name="' + name + '"]:checked');
+    if (!c || c.disabled || c.closest('.seg-opt').style.display === 'none')
+      document.querySelector('input[name="' + name + '"][value="' + val + '"]').checked = true;
+  };
+  fallBack('dxfstage', 'drawing'); fallBack('dxfkind', 'profile');
+  const sel = dxfPanelSel();
+  const name = dxfPanelName(p, sel), n = name.replace(/\.dxf$/i, '').length;
+  const nm = document.getElementById('dxf-name');
+  nm.textContent = name;
+  nm.classList.toggle('long', n > 40);
+  // W91 (27.11.2026): Creo's Sketcher import ignored a 64-character DXF name without a word;
+  // ~33-character names have imported. The exact limit is unmeasured, so this warns, it
+  // does not shorten anything.
+  document.getElementById('dxf-what').innerHTML = dxfPanelWhat(p, sel)
+    + (n > 40 ? `<br><b>⚠ ${n}-character name.</b> Creo's sketch import has ignored a 64-character DXF name without any message — if nothing imports, shorten the name in 01.` : '');
+}
+function onDxfPanel() { refreshDxfPanel(); }
+function downloadPanelDXF() {
+  const { stage, limit, kind } = dxfPanelSel();
+  if (kind === 'inspect') return generateInspectDXF(limit, stage);
+  if (limit === 'mid') {
+    if (stage === 'drawing')        return generateDXF();
+    if (stage === 'soft')           return generateSoftDXF();
+    if (stage.startsWith('coat-'))  return generateCoatDXF(stage.slice(5));
+    return generateHtDXF(stage.slice(3));
+  }
+  if (stage === 'drawing') return generateLimitDXF(limit);
+  return generateStageLimitDXF(stage, limit);
 }
 
 // ── SOFT STAGE — PRE HEAT TREAT (pre-grind roughing) ─────────────────────
@@ -6463,11 +6776,20 @@ function histRender() {
                     'ht-post-go':'POST-HT GO', 'ht-post-nogo':'POST-HT NO-GO',
                     'limit-max':'MAX LIMITS', 'limit-min':'MIN LIMITS',
                     'inspect-min':'INSPECT MIN', 'inspect-mid':'INSPECT MID', 'inspect-max':'INSPECT MAX' };
+  // v38: the panel's stage files — 'limit-coat-pre-max' → PRE-COAT MAX LIMITS,
+  // 'inspect-soft-mid' → SOFT INSPECT MID. Anything else unknown still shows as stored.
+  const stLab = { soft:'SOFT', 'coat-pre':'PRE-COAT', 'coat-post':'POST-COAT', 'ht-pre':'PRE-HT', 'ht-post':'POST-HT' };
+  const kindName = k => {
+    if (kindLab[k]) return kindLab[k];
+    const m = /^(limit|inspect)-(soft|coat-pre|coat-post|ht-pre|ht-post)-(min|mid|max)$/.exec(k);
+    if (!m) return k;
+    return stLab[m[2]] + (m[1] === 'limit' ? ' ' + m[3].toUpperCase() + ' LIMITS' : ' INSPECT ' + m[3].toUpperCase());
+  };
   box.innerHTML = list.map(e => {
     const d = new Date(e.ts);
     const when = isNaN(d) ? '' : d.toLocaleDateString('en-GB') + ' ' +
                  d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    const kinds = (e.kinds || []).map(k => kindLab[k] || k).join(' · ');
+    const kinds = (e.kinds || []).map(kindName).join(' · ');
     return `<div class="hist-row">
       <div style="min-width:0">
         <div class="hist-name">${esc(e.name || '(unnamed)')}${e.note ? ' — <span style="color:var(--text3)">' + esc(e.note) + '</span>' : ''}</div>
@@ -6502,7 +6824,7 @@ function histRestore(id) {
   onTipTypeChange(); onTypeChange(); onSizeModeChange(); onAnchorChange();
   onPatChange(); onRootModeChange(); onCoatChange(); onTipStockChange(true); onPartTypeChange();
   saveState();
-  setStatus('✓ LOADED — ' + (e.name || histSummary(e.fields)) + ' · press Generate to reproduce it', 'ok');
+  setStatus('✓ LOADED — ' + (e.name || histSummary(e.fields)) + ' · press Download DXF to reproduce it', 'ok');
 }
 function histDelete(id) {
   const list = histLoad().filter(x => x.id !== id);

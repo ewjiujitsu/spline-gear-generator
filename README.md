@@ -28,6 +28,19 @@ embedded in the page; their copyright notices and the licence text are in
 - **History** — every part you generate is logged locally with the complete input
   set, so any past profile can be reloaded and reproduced exactly
 
+## The DXF panel
+
+Every profile DXF comes from one panel, read top to bottom: **1 · Stage** (drawing,
+soft, and pre/post-coat or pre/post-HT when sections 07/08 are on), **2 · Limit**
+(MIN · MID · MAX, each labelled MMC or LMC for the part type), **3 · File** (Profile to
+cut or model, or Inspect — the same profile with two pins, a measuring line whose length
+is the pin value, the ∅ arcs and labels, to check in CAD — for plain and missing-gap
+splines; a missing-gap z(Z) part is measured in two of its z cut spaces, so its file gives
+the z-fold value, and the drawing's Z-tooth pin value is reference only; not for gears or
+missing-tooth parts). The file name it will write is
+shown before Download is pressed, with a warning if it is long enough to trouble Creo's
+sketch import. Tables and gauges stay in their stage groups below the panel.
+
 ## Tooth patterns
 
 Beyond a normal full-tooth spline it will build alternate-tooth forms (DIN `z(Z)`,
@@ -47,7 +60,10 @@ npm start
 
 That runs a dependency-free static server on `PORT` (default 3000). On Railway,
 Render, Fly or similar, point the platform at this repo — it will detect Node,
-run `npm start`, and inject `PORT` itself. No configuration needed.
+run `npm start`, and inject `PORT` itself. No configuration needed. The server
+gzips the page and sends an ETag, so a browser that already holds the current
+version is answered with a bodiless 304; it still asks on every open, so a new
+deploy shows at once.
 
 ## Units
 
