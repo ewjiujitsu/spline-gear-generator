@@ -462,6 +462,7 @@
   .seg { display: grid; gap: 6px; }
   .seg3 { grid-template-columns: 1fr 1fr 1fr; }
   .seg2 { grid-template-columns: 1fr 1fr; }
+  .seg-gauge { margin-top: 6px; }       /* v39: the GO / NO-GO gauge tiles under Min · Mid · Max */
   .seg-opt { position: relative; display: block; cursor: pointer; }
   .seg-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
   .seg-opt span {
@@ -806,7 +807,7 @@
       <div class="header-title">DXF <span>Generator</span></div>
       <div class="header-subtitle">ANSI B92.1 / ISO 4156 splines + SPUR &amp; HELICAL gears · v7 · exact polyline · soft-stage grinding stock + HT distortion + rough/finish/gear tables</div>
     </div>
-    <div class="header-badge">KAIZEN TOOL v38 ·SPLINE + GEAR + COATING + HT</div>
+    <div class="header-badge">KAIZEN TOOL v39 ·SPLINE + GEAR + COATING + HT</div>
   </header>
 
   <div class="main">
@@ -1624,7 +1625,11 @@
              pressed. It replaces the separate Generate / Max / Min / Inspect / Soft / Pre- and
              Post-coat / Pre- and Post-HT DXF buttons; every combination those buttons offered
              still runs the generator it always ran, so their files are byte-for-byte unchanged.
-             Tables and gauges stay in their stage groups below. -->
+             Tables and gauges stay in their stage groups below.
+             v39 (15.12.2026): the GO and NO-GO gauges joined step 2, so the gauge DXFs — and,
+             new, their Inspect files — come from this panel for every stage too. The gauge
+             profile runs the gauge button's generator unchanged (byte-for-byte the same file);
+             the stage groups below keep their Gauge Tables. -->
         <div class="btn-group dxf-panel" id="dxf-panel">
           <div class="btn-cap">DXF files — choose 1, 2 and 3, then download</div>
           <div class="seg-cap">1 · Stage</div>
@@ -1636,11 +1641,17 @@
             <label class="seg-opt" id="opt-ht-pre"><input type="radio" name="dxfstage" value="ht-pre" onchange="onDxfPanel()"><span>Pre-HT<small id="sub-ht-pre">08</small></span></label>
             <label class="seg-opt" id="opt-ht-post"><input type="radio" name="dxfstage" value="ht-post" onchange="onDxfPanel()"><span>Post-HT<small id="sub-ht-post">08</small></span></label>
           </div>
-          <div class="seg-cap">2 · Limit</div>
-          <div class="seg seg3" role="radiogroup" aria-label="Limit">
-            <label class="seg-opt"><input type="radio" name="dxflimit" value="min" onchange="onDxfPanel()"><span>Min<small id="sub-min">LMC</small></span></label>
-            <label class="seg-opt"><input type="radio" name="dxflimit" value="mid" checked onchange="onDxfPanel()"><span>Mid<small>the part to make</small></span></label>
-            <label class="seg-opt"><input type="radio" name="dxflimit" value="max" onchange="onDxfPanel()"><span>Max<small id="sub-max">MMC</small></span></label>
+          <div class="seg-cap">2 · Part limit — or the gauge for this stage</div>
+          <div role="radiogroup" aria-label="Part limit or gauge">
+            <div class="seg seg3">
+              <label class="seg-opt"><input type="radio" name="dxflimit" value="min" onchange="onDxfPanel()"><span>Min<small id="sub-min">LMC</small></span></label>
+              <label class="seg-opt"><input type="radio" name="dxflimit" value="mid" checked onchange="onDxfPanel()"><span>Mid<small>the part to make</small></span></label>
+              <label class="seg-opt"><input type="radio" name="dxflimit" value="max" onchange="onDxfPanel()"><span>Max<small id="sub-max">MMC</small></span></label>
+            </div>
+            <div class="seg seg2 seg-gauge">
+              <label class="seg-opt" id="opt-go"><input type="radio" name="dxflimit" value="go" onchange="onDxfPanel()"><span>GO gauge<small id="sub-go">min effective</small></span></label>
+              <label class="seg-opt" id="opt-nogo"><input type="radio" name="dxflimit" value="nogo" onchange="onDxfPanel()"><span>NO-GO gauge<small id="sub-nogo">max actual</small></span></label>
+            </div>
           </div>
           <div class="seg-cap">3 · File</div>
           <div class="seg seg2" role="radiogroup" aria-label="Kind of file">
@@ -1661,10 +1672,8 @@
             <button onclick="generateGearTable()" title="Drawing-style gear data sheet — GEAR mode only">⎙ Gear Data</button>
             <button onclick="generateMachineTable()" title="Alternate / missing-tooth pattern programmed as a plain z/2 spline">⎙ Machine Setup</button>
           </div>
-          <div class="btn-cap sub">Gauges for the drawing stage</div>
-          <div class="btn-row">
-            <button onclick="generateGaugeDXF('go')">↓ GO Gauge</button>
-            <button onclick="generateGaugeDXF('nogo')">↓ NO-GO Gauge</button>
+          <div class="btn-cap sub">Gauges for the drawing stage · gauge DXFs: panel above, step 2</div>
+          <div class="btn-row one">
             <button onclick="generateGaugeReport()">⎙ Gauge Table</button>
           </div>
         </div>
@@ -1675,9 +1684,7 @@
             <button onclick="generateRoughTable()">⎙ Rough Stage Table</button>
           </div>
           <div class="btn-cap sub">Soft-stage gauges · derived · drawing limits + stock</div>
-          <div class="btn-row">
-            <button onclick="generateSoftGaugeDXF('go')">↓ GO Gauge</button>
-            <button onclick="generateSoftGaugeDXF('nogo')">↓ NO-GO Gauge</button>
+          <div class="btn-row one">
             <button onclick="generateGaugeReport('soft')">⎙ Gauge Table</button>
           </div>
         </div>
@@ -1689,15 +1696,11 @@
           </div>
           <div id="coat-btns-2">
             <div class="btn-cap sub" id="cap-coat-pre">Pre-coating gauges</div>
-            <div class="btn-row">
-              <button onclick="generateCoatGaugeDXF('pre','go')">↓ GO Gauge</button>
-              <button onclick="generateCoatGaugeDXF('pre','nogo')">↓ NO-GO Gauge</button>
+            <div class="btn-row one">
               <button onclick="generateGaugeReport('coat','pre')">⎙ Gauge Table</button>
             </div>
             <div class="btn-cap sub" id="cap-coat-post">Post-coating gauges</div>
-            <div class="btn-row">
-              <button onclick="generateCoatGaugeDXF('post','go')">↓ GO Gauge</button>
-              <button onclick="generateCoatGaugeDXF('post','nogo')">↓ NO-GO Gauge</button>
+            <div class="btn-row one">
               <button onclick="generateGaugeReport('coat','post')">⎙ Gauge Table</button>
             </div>
           </div>
@@ -1710,15 +1713,11 @@
           </div>
           <div id="ht-btns-2">
             <div class="btn-cap sub" id="cap-ht-pre">Pre-HT gauges</div>
-            <div class="btn-row">
-              <button onclick="generateHtGaugeDXF('pre','go')">↓ GO Gauge</button>
-              <button onclick="generateHtGaugeDXF('pre','nogo')">↓ NO-GO Gauge</button>
+            <div class="btn-row one">
               <button onclick="generateGaugeReport('ht','pre')">⎙ Gauge Table</button>
             </div>
             <div class="btn-cap sub" id="cap-ht-post">Post-HT gauges</div>
-            <div class="btn-row">
-              <button onclick="generateHtGaugeDXF('post','go')">↓ GO Gauge</button>
-              <button onclick="generateHtGaugeDXF('post','nogo')">↓ NO-GO Gauge</button>
+            <div class="btn-row one">
               <button onclick="generateGaugeReport('ht','post')">⎙ Gauge Table</button>
             </div>
           </div>
@@ -4309,36 +4308,17 @@ function inspectStageLine(p, g, st) {
          `${p.htMode === 'narrow' ? 'BAND NARROWED' : 'MID SHIFTED'} - THE DRAWING IS THE ` +
          `${p.htDir === 'post' ? 'POST-HT' : 'PRE-HT'} PART - SECTION 08`;
 }
+// v39: the generator version printed on every Inspect file (part and gauge).
+const GEN_VERSION = 'v39';
 function buildInspectDXF(p, which, stage) {
   const { pp, gg, st, g } = inspectParams(p, which, stage);
   const sp = st.sp;                                              // the stage's params — its own ∅ bands
-  const internal = gg.internal, TAU = 2 * Math.PI, DEG = Math.PI / 180;
+  const internal = gg.internal;
   const f4 = v => (+v).toFixed(4);
   const d4 = v => Math.abs(v) < 5e-5 ? '0.0000' : (v > 0 ? '+' : '') + v.toFixed(4);
   const m = p.D / p.z;
-  const hT = Math.max(0.3, 0.4 * m), hI = 1.5 * hT;             // label / info text height [mm]
-  const ro = gg.ro;
-  const ents = [];
-  const T = (x, y, s, h) => ents.push({ layer:'INSPECT_TEXT', kind:'TEXT', x, y, h: h || hT, s });
-  const Lr = (layer, x1, y1, x2, y2) => ents.push({ layer, kind:'LINE', x1, y1, x2, y2 });
 
-  // pins + the measuring line — the pair placed with its first pin nearest 12 o'clock,
-  // which leaves the 3 o'clock side clear for the diameter labels
-  const chk = dxfPinCheck(pp, gg, Math.PI / 2);
-  if (chk) {
-    const [C0, C1] = chk.centres, r = pp.pin / 2;
-    ents.push({ layer:'INSPECT_PINS', kind:'CIRCLE', cx:C0[0], cy:C0[1], r });
-    ents.push({ layer:'INSPECT_PINS', kind:'CIRCLE', cx:C1[0], cy:C1[1], r });
-    const L = Math.hypot(C1[0] - C0[0], C1[1] - C0[1]);
-    const u = [(C1[0] - C0[0]) / L, (C1[1] - C0[1]) / L];
-    const s = internal ? r : -r;                                 // ext: far edges · int: near edges
-    Lr('INSPECT_PINS', C0[0] + s * u[0], C0[1] + s * u[1], C1[0] - s * u[0], C1[1] - s * u[1]);
-    const top = C0[1] >= C1[1] ? C0 : C1;
-    T(top[0] + r + hT, top[1] + r + hT,
-      `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(chk.M)} = LENGTH OF THIS LINE - 2X DIA ${+pp.pin.toFixed(4)} PINS`);
-  }
-
-  // major / form / minor ∅ arcs over a sector at 3 o'clock, labelled in a column to the right
+  // major / form / minor ∅ — drawn as arcs over a sector at 3 o'clock by inspectDrawing
   const tipDia  = pp.Dtip, rootDia = gg.singleR ? gg.rootDiaEff : pp.Droot;
   const band = (B, isLim) => {
     const ok = B && !isNaN(B.top) && !isNaN(B.bot);
@@ -4358,35 +4338,18 @@ function buildInspectDXF(p, which, stage) {
     : pp.DFormSpec > 0 ? ['FORM', pp.DFormSpec, `DRAWING FORM DIA MOVED TO THIS STAGE - INVOLUTE TRUE TO DIA ${f4(gg.tangDia)} IN THIS FILE`]
     : ['FORM', gg.tangDia, 'THIS STAGE - WHERE THE INVOLUTE MEETS THE FILLET IN THIS FILE'];
   const rows = [dias[0], formRow, dias[1]];
-  const half = [30, 24, 18];
-  const XL = ro + 4 * hT, Ytop = ro * Math.sin(32 * DEG) + 4 * hT, dY = 2.4 * hT;
-  rows.forEach(([name, dia, note], i) => {
-    const R = dia / 2, a = half[i] * DEG;
-    ents.push({ layer:'INSPECT_DIAS', kind:'ARC', cx:0, cy:0, r:R, sa:-half[i], ea:half[i] });
-    const Y = Ytop - i * dY;
-    Lr('INSPECT_TEXT', R * Math.cos(a), R * Math.sin(a), XL, Y);
-    T(XL + 0.5 * hT, Y - hT / 2, `${name} DIA ${f4(dia)} (${note})`);
-  });
 
-  // root radius — leader from the fillet nearest 3 o'clock
+  // root radius — its leader is drawn from the fillet nearest 3 o'clock
   const rf = gg.rfUsed;
   const rootR = gg.singleR ? `SINGLE FILLET R ${f4(rf)} (ENTERED) - ROOT DIA ${f4(gg.rootDiaEff)}`
     : gg.rootMode === 'flat' ? `FLAT ROOT + CORNER FILLETS R ${f4(rf)} (ENTERED)`
     : gg.fullFillet ? `FULL FILLET R ${f4(rf)} (SOLVED - REF)`
     : pp.DForm > 0 ? `CORNER FILLETS R ${f4(rf)} (SOLVED FROM THE FORM DIA - REF)`
     : `CORNER FILLETS R ${f4(rf)} (ENTERED)`;
-  const fil = gg.entities.filter(e => e.type === 'ARC' && Math.abs(e.r - rf) < 1e-9 && Math.hypot(e.cx, e.cy) > 1e-6)
-    .map(e => { const sw = ((e.ea - e.sa) % TAU + TAU) % TAU, am = e.sa + sw / 2;
-                return { x: e.cx + e.r * Math.cos(am), y: e.cy + e.r * Math.sin(am) }; })
-    .sort((A, B) => Math.abs(Math.atan2(A.y, A.x)) - Math.abs(Math.atan2(B.y, B.x)))[0];
-  const Yr = Ytop - 3 * dY;
-  if (fil) Lr('INSPECT_TEXT', fil.x, fil.y, XL, Yr);
-  T(XL + 0.5 * hT, Yr - hT / 2, 'ROOT ' + rootR);
 
   // info block under the part
   const lim = which === 'mid' ? 'MID OF TOLERANCE'
     : `${which.toUpperCase()} LIMITS - ${(which === 'max') !== internal ? 'MMC MOST MATERIAL' : 'LMC LEAST MATERIAL'}`;
-  const pc = chk ? chk.contact : null;
   const now = new Date(), dd = n => String(n).padStart(2, '0');
   const stageTxt = st.stage === 'drawing' ? ''
     : DXF_STAGES[st.stage].cap + (st.isDrawing ? ' (= DRAWING STAGE)' : '') + ' - ';
@@ -4402,25 +4365,116 @@ function buildInspectDXF(p, which, stage) {
   const swLine = (altG && !internal)
     ? `ACTUAL LAND THICKNESS AT PITCH DIA ${f4(gg.swMid)} = ${p.zFull}T TOOTH ${f4(gg.swMid - pitchF)} + 1 PITCH ${f4(pitchF)}`
     : `ACTUAL ${internal ? 'SPACE WIDTH' : 'TOOTH THICKNESS'} AT PITCH DIA ${f4(gg.swMid)}`;
-  const info = [
-    `INSPECT DXF - ${((document.getElementById('partno') || {}).value || p.fname || '').replace(/[^\x20-\x7E]/g, '')} - ${stageTxt}${lim}`,
-    `${internal ? 'INTERNAL' : 'EXTERNAL'} SPLINE - Z ${p.z} - MODULE ${m.toFixed(4)} - PA ${gg.alphaDeg.toFixed(2)} DEG - PITCH DIA ${f4(p.D)} - BASE DIA ${f4(p.Db)}`,
-    ...altLines,
-    inspectStageLine(p, g, st),
-    swLine,
-    chk ? `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(gg.pinM)} TRUE INVOLUTE - ${f4(chk.M)} IN THIS FILE (DIFF ${d4(chk.err)})`
-        : 'NO PIN DIAMETER ENTERED - NO PINS DRAWN',
-    !pc ? '' : pc.snapped
-      ? `PIN TOUCHES THE POINT BETWEEN FLANK SEGMENTS ${pc.segTip} AND ${pc.segTip + 1} COUNTED FROM THE TOOTH TIP - CONTACT DIA ${f4(pc.dia)}`
-      : pc.onInvolute
-      ? `PIN TOUCHES THE INVOLUTE AT DIA ${f4(pc.dia)} - NO FLANK BREAK POINT THERE ON A MISSING-GAP PART, HENCE THE DIFF ABOVE`
-      : `WARNING - THE PIN TOUCHES THE ${pc.why.toUpperCase()} AT DIA ${f4(pc.dia)} - NOT THE INVOLUTE`,
-    `FLANK ${gg.nSegs} SEGMENTS PER SIDE - MAX ${f4(gg.flankDevMax)} OFF THE TRUE INVOLUTE`,
-    'ROOT ' + rootR + (gg.tipFillet ? (gg.tipChamfer ? ` - TIP CHAMFER ${f4(gg.tipR)} X 45 DEG` : ` - TIP R ${f4(gg.tipR)}`) : ' - TIP SHARP'),
-    'LAYERS PROFILE / INSPECT_PINS / INSPECT_DIAS / INSPECT_TEXT - ALL DIMENSIONS MM',
-    `SPLINE GENERATOR v38 - ${dd(now.getDate())}.${dd(now.getMonth() + 1)}.${now.getFullYear()}`
-  ].filter(Boolean);
-  info.forEach((s, i) => T(-ro, -ro - 2.5 * hI - i * 1.7 * hI, s, hI));
+  const infoOf = chk => {
+    const pc = chk ? chk.contact : null;
+    return [
+      `INSPECT DXF - ${((document.getElementById('partno') || {}).value || p.fname || '').replace(/[^\x20-\x7E]/g, '')} - ${stageTxt}${lim}`,
+      `${internal ? 'INTERNAL' : 'EXTERNAL'} SPLINE - Z ${p.z} - MODULE ${m.toFixed(4)} - PA ${gg.alphaDeg.toFixed(2)} DEG - PITCH DIA ${f4(p.D)} - BASE DIA ${f4(p.Db)}`,
+      ...altLines,
+      inspectStageLine(p, g, st),
+      swLine,
+      chk ? `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(gg.pinM)} TRUE INVOLUTE - ${f4(chk.M)} IN THIS FILE (DIFF ${d4(chk.err)})`
+          : 'NO PIN DIAMETER ENTERED - NO PINS DRAWN',
+      inspectContactLine(pc),
+      `FLANK ${gg.nSegs} SEGMENTS PER SIDE - MAX ${f4(gg.flankDevMax)} OFF THE TRUE INVOLUTE`,
+      'ROOT ' + rootR + (gg.tipFillet ? (gg.tipChamfer ? ` - TIP CHAMFER ${f4(gg.tipR)} X 45 DEG` : ` - TIP R ${f4(gg.tipR)}`) : ' - TIP SHARP'),
+      'LAYERS PROFILE / INSPECT_PINS / INSPECT_DIAS / INSPECT_TEXT - ALL DIMENSIONS MM',
+      `SPLINE GENERATOR ${GEN_VERSION} - ${dd(now.getDate())}.${dd(now.getMonth() + 1)}.${now.getFullYear()}`
+    ];
+  };
+  const d = inspectDrawing(pp, gg, m, rows, rootR, infoOf);
+  return { dxf: d.dxf, pp, gg, chk: d.chk, ents: d.ents, st };
+}
+// Where the pin touches, as one info line ('' without pins).
+function inspectContactLine(pc) {
+  const f4 = v => (+v).toFixed(4);
+  return !pc ? '' : pc.snapped
+    ? `PIN TOUCHES THE POINT BETWEEN FLANK SEGMENTS ${pc.segTip} AND ${pc.segTip + 1} COUNTED FROM THE TOOTH TIP - CONTACT DIA ${f4(pc.dia)}`
+    : pc.onInvolute
+    ? `PIN TOUCHES THE INVOLUTE AT DIA ${f4(pc.dia)} - NO FLANK BREAK POINT THERE ON A MISSING-GAP PART, HENCE THE DIFF ABOVE`
+    : `WARNING - THE PIN TOUCHES THE ${pc.why.toUpperCase()} AT DIA ${f4(pc.dia)} - NOT THE INVOLUTE` +
+      (/^root/.test(pc.why) ? ' - THE PIN BOTTOMS - A LARGER PIN IS NEEDED TO REACH THE FLANKS' : '');
+}
+// v39 (15.12.2026): what every Inspect file draws — the part's (buildInspectDXF) and the
+// gauge's (buildGaugeInspectDXF): the profile, two check pins seated on the file's own flank
+// lines with the measuring line, the major / form / minor ∅ arcs (rows = [name, ∅, note] top to
+// bottom) labelled in a column at 3 o'clock, the root radius leader and the info block (infoOf
+// gets the pin check, so the lines can quote it). Moved out of buildInspectDXF unchanged, so a
+// part's Inspect file is v38's entity for entity.
+function inspectDrawing(pp, gg, m, rows, rootR, infoOf) {
+  const internal = gg.internal, TAU = 2 * Math.PI, DEG = Math.PI / 180;
+  const f4 = v => (+v).toFixed(4);
+  const hT = Math.max(0.3, 0.4 * m), hI = 1.5 * hT;             // label / info text height [mm]
+  const ro = gg.ro;
+  const ents = [];
+  const T = (x, y, s, h) => ents.push({ layer:'INSPECT_TEXT', kind:'TEXT', x, y, h: h || hT, s });
+  const Lr = (layer, x1, y1, x2, y2) => ents.push({ layer, kind:'LINE', x1, y1, x2, y2 });
+
+  // pins + the measuring line — the pair placed with its first pin nearest 12 o'clock,
+  // which leaves the 3 o'clock side clear for the diameter labels
+  const chk = dxfPinCheck(pp, gg, Math.PI / 2);
+  // v39: what the seated pin REALLY touches in this file. chk.contact describes the true
+  // involute pin (buildGeometry); a pin too small for the space bottoms on the root circle or
+  // the root fillet first — then the line measures the root, not the flanks (found 15.12.2026:
+  // the drawing's pin in a soft-stage GO plug). Only when no flank line is touched.
+  if (chk && (!chk.contact || chk.contact.snapped || chk.contact.onInvolute)) {
+    const r = pp.pin / 2, TAU = 2 * Math.PI;
+    const dSeg = (x, y, e) => { const vx = e.x2 - e.x1, vy = e.y2 - e.y1;
+      const t = Math.max(0, Math.min(1, ((x - e.x1) * vx + (y - e.y1) * vy) / (vx * vx + vy * vy)));
+      return Math.hypot(e.x1 + t * vx - x, e.y1 + t * vy - y); };
+    const dArc = (x, y, e) => { const sw = ((e.ea - e.sa) % TAU + TAU) % TAU;
+      const rel = ((Math.atan2(y - e.cy, x - e.cx) - e.sa) % TAU + TAU) % TAU;
+      return rel <= sw ? Math.abs(Math.hypot(x - e.cx, y - e.cy) - e.r)
+        : Math.min(Math.hypot(e.cx + e.r * Math.cos(e.sa) - x, e.cy + e.r * Math.sin(e.sa) - y),
+                   Math.hypot(e.cx + e.r * Math.cos(e.ea) - x, e.cy + e.r * Math.sin(e.ea) - y)); };
+    for (const [x, y] of chk.centres) {
+      const touch = gg.entities.filter(e => (e.type === 'LINE' ? dSeg(x, y, e) : e.type === 'ARC' ? dArc(x, y, e) : Infinity) - r < 1e-7);
+      if (!touch.length || touch.some(e => e.type === 'LINE')) continue;
+      const a = touch[0], atO = Math.hypot(a.cx, a.cy) < 1e-6;
+      const isRoot = gg.internal ? Math.abs(a.r - gg.ro) < Math.abs(a.r - gg.ri) : Math.abs(a.r - gg.ri) < Math.abs(a.r - gg.ro);
+      const why = atO ? (isRoot ? 'root' : 'tip') : Math.abs(a.r - gg.rfUsed) < 1e-9 ? 'root fillet' : 'tip break';
+      const k = a.r / Math.hypot(x - a.cx, y - a.cy);               // the arc point nearest the pin centre
+      chk.contact = { snapped: false, onInvolute: false, why,
+        dia: 2 * Math.hypot(a.cx + (x - a.cx) * k, a.cy + (y - a.cy) * k) };
+      break;
+    }
+  }
+  if (chk) {
+    const [C0, C1] = chk.centres, r = pp.pin / 2;
+    ents.push({ layer:'INSPECT_PINS', kind:'CIRCLE', cx:C0[0], cy:C0[1], r });
+    ents.push({ layer:'INSPECT_PINS', kind:'CIRCLE', cx:C1[0], cy:C1[1], r });
+    const L = Math.hypot(C1[0] - C0[0], C1[1] - C0[1]);
+    const u = [(C1[0] - C0[0]) / L, (C1[1] - C0[1]) / L];
+    const s = internal ? r : -r;                                 // ext: far edges · int: near edges
+    Lr('INSPECT_PINS', C0[0] + s * u[0], C0[1] + s * u[1], C1[0] - s * u[0], C1[1] - s * u[1]);
+    const top = C0[1] >= C1[1] ? C0 : C1;
+    T(top[0] + r + hT, top[1] + r + hT,
+      `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(chk.M)} = LENGTH OF THIS LINE - 2X DIA ${+pp.pin.toFixed(4)} PINS`);
+  }
+
+  // major / form / minor ∅ arcs over a sector at 3 o'clock, labelled in a column to the right
+  const half = [30, 24, 18];
+  const XL = ro + 4 * hT, Ytop = ro * Math.sin(32 * DEG) + 4 * hT, dY = 2.4 * hT;
+  rows.forEach(([name, dia, note], i) => {
+    const R = dia / 2, a = half[i] * DEG;
+    ents.push({ layer:'INSPECT_DIAS', kind:'ARC', cx:0, cy:0, r:R, sa:-half[i], ea:half[i] });
+    const Y = Ytop - i * dY;
+    Lr('INSPECT_TEXT', R * Math.cos(a), R * Math.sin(a), XL, Y);
+    T(XL + 0.5 * hT, Y - hT / 2, `${name} DIA ${f4(dia)} (${note})`);
+  });
+
+  // root radius — leader from the fillet nearest 3 o'clock
+  const rf = gg.rfUsed;
+  const fil = gg.entities.filter(e => e.type === 'ARC' && Math.abs(e.r - rf) < 1e-9 && Math.hypot(e.cx, e.cy) > 1e-6)
+    .map(e => { const sw = ((e.ea - e.sa) % TAU + TAU) % TAU, am = e.sa + sw / 2;
+                return { x: e.cx + e.r * Math.cos(am), y: e.cy + e.r * Math.sin(am) }; })
+    .sort((A, B) => Math.abs(Math.atan2(A.y, A.x)) - Math.abs(Math.atan2(B.y, B.x)))[0];
+  const Yr = Ytop - 3 * dY;
+  if (fil) Lr('INSPECT_TEXT', fil.x, fil.y, XL, Yr);
+  T(XL + 0.5 * hT, Yr - hT / 2, 'ROOT ' + rootR);
+
+  // info block under the profile
+  infoOf(chk).filter(Boolean).forEach((s, i) => T(-ro, -ro - 2.5 * hI - i * 1.7 * hI, s, hI));
 
   // write — R12 with a LAYER table, profile as one closed POLYLINE per loop
   let hd = 1;
@@ -4449,7 +4503,7 @@ function buildInspectDXF(p, which, stage) {
     if (e.kind === 'TEXT')   out.push(`0\nTEXT\n${head}\n10\n${fmt(e.x)}\n20\n${fmt(e.y)}\n30\n0.0\n40\n${fmt(e.h)}\n1\n${e.s}`);
   }
   out.push('0\nENDSEC\n0\nEOF');
-  return { dxf: out.join('\n'), pp, gg, chk, ents, st };
+  return { dxf: out.join('\n'), chk, ents };
 }
 // Why there is no Inspect file for this part, or '' when there is. Gears are measured over
 // balls along the helix (Gear Data table). MISSING-TOOTH patterns: their pins would sit in
@@ -4491,6 +4545,121 @@ function generateInspectDXF(which, stage) {
   }, 10);
 }
 
+// ── GAUGE INSPECT DXFs (v39, 15.12.2026) ─────────────────────────────────
+// The author's request: the Inspect file for the GO and NO-GO gauges too, at every stage. A
+// gauge has ONE size — the limit it checks — so there is no MIN / MID / MAX. gaugeStage builds
+// the gauge by the SAME steps as that stage's gauge DXF (generateGaugeDXF / generateSoftGaugeDXF /
+// generateCoatGaugeDXF / generateHtGaugeDXF), so the Inspect file's PROFILE layer is exactly that
+// gauge DXF; the pins are the part's check pin, seated on the gauge's own flank lines.
+function gaugeStage(p, stage, which) {
+  const g = buildGeometry(p);                          // the drawing stage — resolves the band
+  let sp = p, isDrawing = true, sfx = '';
+  if (stage === 'soft') {
+    if (!(p.allow > 0)) throw new Error('soft stage needs Stock allowance > 0 (section 05)');
+    sp = softParams(p, g); isDrawing = false; sfx = '_SOFT';
+  } else if (stage.startsWith('coat-')) {
+    if (!p.coatOn) throw new Error('turn Coating ON in section 07 first');
+    const t = stage.slice(5);
+    sp = coatParams(p, g, t); isDrawing = (sp === p); sfx = t === 'pre' ? '_PRE_COAT' : '_POST_COAT';
+  } else if (stage.startsWith('ht-')) {
+    if (!p.htOn) throw new Error('turn HT distortion ON in section 08 first');
+    const t = stage.slice(3);
+    sp = htParams(p, g, t); isDrawing = (sp === p); sfx = t === 'pre' ? '_PRE_HT' : '_POST_HT';
+  }
+  const gs = stage === 'drawing' ? g : buildGeometry(sp);     // the stage the gauge must check
+  const gp = gaugeParams(sp, gs, which);
+  if (sfx) gp.fname = gp.fname.split(sfx).join('') + sfx;     // the stage suffix once and last, as the gauge DXFs
+  const gg = buildGaugeGeom(gp);                              // may drop the tip break to sharp, as the gauge DXFs
+  return { gp, gg, sp, gs, g, st: { stage, isDrawing } };
+}
+// Why there is no gauge Inspect file, or '' when there is. Gears have no spline gauges. The
+// gauges of a z(Z) missing-gap / missing-tooth part have wide spaces or wide teeth, and pins in
+// those have not been checked against a real gauge.
+function gaugeInspectBlocked(p) {
+  if (p.gear) return 'GO / NO-GO spline gauges do not apply to gears';
+  if (p.altAny) return 'the gauge Inspect DXF is not available for z(Z) missing-gap / missing-tooth patterns yet — the gauge has wide spaces or wide teeth there, and pins in them have not been checked against a real gauge';
+  return '';
+}
+function buildGaugeInspectDXF(p, stage, which) {
+  const { gp, gg, sp, g, st } = gaugeStage(p, stage, which);
+  const internal = gg.internal, intPart = !internal;          // the gauge is the part's opposite type
+  const go = which === 'go';
+  const f4 = v => (+v).toFixed(4);
+  const d4 = v => Math.abs(v) < 5e-5 ? '0.0000' : (v > 0 ? '+' : '') + v.toFixed(4);
+  const m = gp.D / gp.z;
+  const c = gp.gclrUsed;
+  // the gauge's own ∅ — what each one is, in the part's terms (gaugeParams)
+  const formSrc = (sp.DFormSpec > 0) ? 'THE DRAWING FORM DIA MOVED TO THIS STAGE'
+    : (sp.DForm > 0) ? 'THE PART FORM DIA - DRAWING' : 'THE PART FORM DIA - DERIVED WHERE ITS INVOLUTE ENDS';
+  const tipNote  = gp.tipHeld ? `GAUGE TIP - HELD ${f4(c)} ON DIA CLEAR OF THE PART ROOT LIMIT` : `GAUGE TIP = ${formSrc}`;
+  const rootDia  = gg.singleR ? gg.rootDiaEff : gp.Droot;
+  const rootNote = `GAUGE ROOT - CLEARS THE PART TIP LIMIT ${f4(gp.DForm)} BY ${f4(c)} ON DIA`;
+  const dias = internal
+    ? [['MAJOR', rootDia, rootNote], ['MINOR', gp.Dtip, tipNote]]
+    : [['MAJOR', gp.Dtip, tipNote],  ['MINOR', rootDia, rootNote]];
+  const rows = [dias[0], ['FORM', gp.DForm, `= THE PART TIP LIMIT - INVOLUTE TRUE TO DIA ${f4(gg.tangDia)} IN THIS FILE`], dias[1]];
+  const rf = gg.rfUsed;
+  const rootR = gg.fullFillet ? `FULL FILLET R ${f4(rf)} (SOLVED - REF)` : `CORNER FILLETS R ${f4(rf)} (SOLVED FROM THE FORM DIA - REF)`;
+  const tipReq = gaugeTipR(sp);
+  const tipTxt = gg.tipFillet ? ` - TIP BREAK R ${f4(gg.tipR)}` : tipReq > 0 ? ` - TIP SHARP (R ${f4(tipReq)} DID NOT FIT)` : ' - TIP SHARP';
+  const pLab = intPart ? 'SPACE WIDTH' : 'TOOTH THICKNESS', wLab = internal ? 'SPACE WIDTH' : 'TOOTH THICKNESS';
+  const usedEff = hasGoEff(sp);
+  const stageTxt = st.stage === 'drawing' ? '' : DXF_STAGES[st.stage].cap + (st.isDrawing ? ' (= DRAWING STAGE)' : '') + ' - ';
+  const now = new Date(), dd = n => String(n).padStart(2, '0');
+  const infoOf = chk => [
+    `INSPECT DXF - ${((document.getElementById('partno') || {}).value || p.fname || '').replace(/[^\x20-\x7E]/g, '')} - ${stageTxt}` +
+      `${go ? 'GO' : 'NO-GO'} GAUGE - ${internal ? 'RING (INTERNAL FORM)' : 'PLUG (EXTERNAL FORM)'}`,
+    go ? `CHECKS THE PART ${intPart ? 'MIN' : 'MAX'} EFFECTIVE ${pLab} - COMPOSITE - MUST PASS THE FULL LENGTH`
+       : `CHECKS THE PART ${intPart ? 'MAX' : 'MIN'} ACTUAL ${pLab} - MUST NOT PASS - MAKE AS 2 OPPOSING SECTORS OF ABOUT 2 TEETH (DRAWN FULL FORM)`,
+    `${internal ? 'INTERNAL' : 'EXTERNAL'} SPLINE - Z ${gp.z} - MODULE ${m.toFixed(4)} - PA ${gg.alphaDeg.toFixed(2)} DEG - PITCH DIA ${f4(gp.D)} - BASE DIA ${f4(gp.Db)}`,
+    inspectStageLine(p, g, st),
+    `GAUGE ${wLab} AT PITCH DIA ${f4(gg.swMid)} = THE PART ${go && usedEff ? 'EFFECTIVE' : 'ACTUAL'} LIMIT` +
+      (go && !usedEff ? ' - NO EFFECTIVE LIMIT ENTERED' : ''),
+    chk ? `${internal ? 'BETWEEN' : 'OVER'} PINS ${f4(gg.pinM)} TRUE INVOLUTE - ${f4(chk.M)} IN THIS FILE (DIFF ${d4(chk.err)})`
+        : 'NO PIN DIAMETER ENTERED - NO PINS DRAWN',
+    inspectContactLine(chk ? chk.contact : null),
+    `FLANK ${gg.nSegs} SEGMENTS PER SIDE - MAX ${f4(gg.flankDevMax)} OFF THE TRUE INVOLUTE`,
+    'ROOT ' + rootR + tipTxt,
+    gp.tipHeld ? `THE FLANK IS CHECKED ONLY TO DIA ${f4(gp.Dtip)} - THE GAUGE TIP IS HELD CLEAR OF THE PART ROOT` : '',
+    'CLOCKED TO MATE THE PART DXF - SAME ORIGIN AND ORIENTATION',
+    'LIMIT SIZE - NO GAUGE-MAKER TOLERANCE OR WEAR ALLOWANCE IN THIS FILE',
+    'LAYERS PROFILE / INSPECT_PINS / INSPECT_DIAS / INSPECT_TEXT - ALL DIMENSIONS MM',
+    `SPLINE GENERATOR ${GEN_VERSION} - ${dd(now.getDate())}.${dd(now.getMonth() + 1)}.${now.getFullYear()}`
+  ];
+  const d = inspectDrawing(gp, gg, m, rows, rootR, infoOf);
+  return { dxf: d.dxf, gp, gg, chk: d.chk, ents: d.ents, st };
+}
+function generateGaugeInspectDXF(stage, which) {
+  stage = stage || 'drawing';
+  const p = getParams();
+  const err = validate(p);
+  if (err) { setStatus('ERROR: ' + err, 'err'); return; }
+  const why = gaugeInspectBlocked(p);
+  if (why) { setStatus('ERROR: ' + why, 'err'); return; }
+  const W = which === 'go' ? 'GO' : 'NO-GO';
+  const cap = stage === 'drawing' ? '' : DXF_STAGES[stage].cap + ' ';
+  document.getElementById('btn-gen').disabled = true;
+  setStatus('GENERATING ' + cap + W + ' GAUGE INSPECT DXF…');
+  setTimeout(() => {
+    try {
+      const r = buildGaugeInspectDXF(p, stage, which);
+      const fname = r.gp.fname + '_INSPECT.dxf';
+      const dl = saveBlob(r.dxf, fname, 'application/dxf');
+      const pc = r.chk ? r.chk.contact : null, badTouch = !!(pc && !pc.snapped && !pc.onInvolute);
+      const pinTxt = r.chk
+        ? ` · THE LINE = ${r.gg.internal ? 'BTWN' : 'OVER'} PINS ${fromMM(r.chk.M, 4)}${unitSuffix()} (Δ ${fmtDelta(r.chk.err)})`
+          + (badTouch ? ' · ⚠ PIN TOUCHES THE ' + pc.why.toUpperCase() : '')
+        : ' · ⚠ NO PIN ∅ — NO PINS DRAWN';
+      const effWarn = ((which === 'go' && !hasGoEff(p)) ? ' · ⚠ NO EFFECTIVE LIMIT — USED ACTUAL' : '') + gaugeTipWarn(r.gp);
+      const stTxt = stage === 'drawing' ? '' : DXF_STAGES[stage].cap + (r.st.isDrawing ? ' (= THE DRAWING STAGE)' : '') + ' · ';
+      setStatus(`✓ SAVED — ${fname} · ${stTxt}${W} ${r.gg.internal ? 'RING' : 'PLUG'} · PROFILE + PINS + MEASURING LINE + MAJOR / FORM / MINOR ∅ + ROOT R + INFO · OWN LAYERS${pinTxt}${effWarn}`,
+                (r.chk && !badTouch) ? 'ok' : 'warn');
+      addFallbackLink(dl, fname);
+      histRecord('inspect-gauge-' + stage + '-' + which);
+    } catch (e) { setStatus('ERROR: ' + e.message, 'err'); }
+    document.getElementById('btn-gen').disabled = false;
+  }, 10);
+}
 // ── DXF PANEL (v38, 15.12.2026) ──────────────────────────────────────────
 // The author's request: an Inspect file for EVERY stage at MIN / MID / MAX, and buttons that
 // stay easy to follow. One panel — stage, limit, kind of file — and one Download button, with
@@ -4579,7 +4748,13 @@ function dxfPanelSel() {
 // The file a choice writes. The names are the ones each old button wrote; the new kinds add
 // _MIN_LIMITS / _INSPECT_MIN after the stage. Worked out from the name alone — nothing is
 // built — so it is cheap enough to refresh on every keystroke.
+// v39: step 2 can be a gauge instead of a part limit.
+function isGaugeSel(sel) { return sel.limit === 'go' || sel.limit === 'nogo'; }
 function dxfPanelName(p, sel) {
+  // a gauge: the name its gauge DXF has always had (gaugeParams + the stage suffix once and last)
+  if (isGaugeSel(sel))
+    return p.fname.replace(/\.dxf$/i, '') + (sel.limit === 'go' ? '_GO_GAUGE' : '_NOGO_GAUGE')
+         + DXF_STAGES[sel.stage].sfx + (sel.kind === 'inspect' ? '_INSPECT' : '') + '.dxf';
   if (sel.stage === 'drawing' && sel.limit === 'mid' && sel.kind === 'profile')
     return p.fname.endsWith('.dxf') ? p.fname : p.fname + '.dxf';           // generateDXF's own rule
   const L = sel.limit.toUpperCase();
@@ -4590,6 +4765,15 @@ function dxfPanelWhat(p, sel) {
   const internal = p.stype !== 'external';
   const isDwg = (sel.stage === 'coat-' + p.coatDir && p.coatOn) || (sel.stage === 'ht-' + p.htDir && p.htOn);
   const st = DXF_STAGES[sel.stage].what + (isDwg ? ' (= the drawing stage)' : '');
+  if (isGaugeSel(sel)) {
+    const go = sel.limit === 'go';
+    const what = `the ${st} ${go ? 'GO' : 'NO-GO'} gauge — a ${internal ? 'plug' : 'ring'}${go ? '' : ' (made as 2 opposing sectors)'} at the part's `
+      + (go ? (internal ? 'MIN' : 'MAX') + ' effective ' : (internal ? 'MAX' : 'MIN') + ' actual ') + (internal ? 'space width' : 'tooth thickness')
+      + (go && !hasGoEff(p) ? ' (no effective limit entered — the actual one is used)' : '');
+    return sel.kind === 'inspect'
+      ? `Inspect file: ${what}, with 2 pins, a line whose length is its ${internal ? 'over' : 'between'}-pins measurement, its major / form / minor ∅ and labels — to check the gauge in CAD, not to cut.`
+      : `Gauge DXF: ${what}, clocked to mate the part DXF.`;
+  }
   const lim = sel.limit === 'mid' ? 'at the mid of every tolerance'
     : 'with the ' + (internal ? 'space width' : 'tooth thickness') + ', tip ∅ and root ∅ all at their '
       + sel.limit.toUpperCase() + ' limit — ' + (((sel.limit === 'max') !== internal) ? 'MMC, most material' : 'LMC, least material');
@@ -4622,16 +4806,23 @@ function refreshDxfPanel(p) {
   document.getElementById('sub-ht-post').textContent   = p.htDir === 'post'   ? '= drawing' : 'after HT';
   document.getElementById('sub-min').textContent = internal ? 'MMC · most material' : 'LMC · least material';
   document.getElementById('sub-max').textContent = internal ? 'LMC · least material' : 'MMC · most material';
-  const insWhy = inspectBlocked(p), insOk = !insWhy;
-  able('opt-inspect', insOk, insWhy ? 'The ' + insWhy.replace(/^the /, '') : '');
-  document.getElementById('sub-inspect').textContent = insOk ? 'pins · ∅ · labels — to check'
-    : p.gear ? 'not for gears' : 'not for missing-tooth';
+  // v39: the GO / NO-GO gauge tiles — named for what each checks on THIS part type
+  const noGauge = 'GO / NO-GO spline gauges do not apply to gears';
+  able('opt-go', !p.gear, noGauge); able('opt-nogo', !p.gear, noGauge);
+  document.getElementById('sub-go').textContent   = p.gear ? 'not for gears' : internal ? 'plug · min effective' : 'ring · max effective';
+  document.getElementById('sub-nogo').textContent = p.gear ? 'not for gears' : internal ? 'sector · max actual' : 'sector · min actual';
   const fallBack = (name, val) => {
     const c = document.querySelector('input[name="' + name + '"]:checked');
     if (!c || c.disabled || c.closest('.seg-opt').style.display === 'none')
       document.querySelector('input[name="' + name + '"][value="' + val + '"]').checked = true;
   };
-  fallBack('dxfstage', 'drawing'); fallBack('dxfkind', 'profile');
+  fallBack('dxfstage', 'drawing'); fallBack('dxflimit', 'mid');
+  const gaugeSel = isGaugeSel(dxfPanelSel());
+  const insWhy = gaugeSel ? gaugeInspectBlocked(p) : inspectBlocked(p), insOk = !insWhy;
+  able('opt-inspect', insOk, insWhy ? insWhy.charAt(0).toUpperCase() + insWhy.slice(1) : '');
+  document.getElementById('sub-inspect').textContent = insOk ? (gaugeSel ? 'pins · ∅ · labels — the gauge' : 'pins · ∅ · labels — to check')
+    : p.gear ? 'not for gears' : gaugeSel ? 'not for z(Z) gauges' : 'not for missing-tooth';
+  fallBack('dxfkind', 'profile');
   const sel = dxfPanelSel();
   const name = dxfPanelName(p, sel), n = name.replace(/\.dxf$/i, '').length;
   const nm = document.getElementById('dxf-name');
@@ -4646,6 +4837,14 @@ function refreshDxfPanel(p) {
 function onDxfPanel() { refreshDxfPanel(); }
 function downloadPanelDXF() {
   const { stage, limit, kind } = dxfPanelSel();
+  // v39: a gauge — its profile runs the gauge button's own generator, unchanged
+  if (limit === 'go' || limit === 'nogo') {
+    if (kind === 'inspect')         return generateGaugeInspectDXF(stage, limit);
+    if (stage === 'drawing')        return generateGaugeDXF(limit);
+    if (stage === 'soft')           return generateSoftGaugeDXF(limit);
+    if (stage.startsWith('coat-'))  return generateCoatGaugeDXF(stage.slice(5), limit);
+    return generateHtGaugeDXF(stage.slice(3), limit);
+  }
   if (kind === 'inspect') return generateInspectDXF(limit, stage);
   if (limit === 'mid') {
     if (stage === 'drawing')        return generateDXF();
@@ -6781,6 +6980,9 @@ function histRender() {
   const stLab = { soft:'SOFT', 'coat-pre':'PRE-COAT', 'coat-post':'POST-COAT', 'ht-pre':'PRE-HT', 'ht-post':'POST-HT' };
   const kindName = k => {
     if (kindLab[k]) return kindLab[k];
+    // v39: 'inspect-gauge-coat-pre-go' → PRE-COAT GO GAUGE INSPECT
+    const gI = /^inspect-gauge-(drawing|soft|coat-pre|coat-post|ht-pre|ht-post)-(go|nogo)$/.exec(k);
+    if (gI) return (gI[1] === 'drawing' ? '' : stLab[gI[1]] + ' ') + (gI[2] === 'go' ? 'GO' : 'NO-GO') + ' GAUGE INSPECT';
     const m = /^(limit|inspect)-(soft|coat-pre|coat-post|ht-pre|ht-post)-(min|mid|max)$/.exec(k);
     if (!m) return k;
     return stLab[m[2]] + (m[1] === 'limit' ? ' ' + m[3].toUpperCase() + ' LIMITS' : ' INSPECT ' + m[3].toUpperCase());

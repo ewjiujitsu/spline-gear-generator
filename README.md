@@ -22,7 +22,7 @@ embedded in the page; their copyright notices and the licence text are in
   pre-coating size to machine and the post-coating finished size, with the
   tolerance consequences worked out
 - **GO / NO-GO gauges** — the mating profile at the max-material effective and least-material actual limits, with the effective pair carried through the soft, coating and HT stages; the gauge
-  tooth tip break is set per job (default R0.2, 0 = sharp)
+  tooth tip break is set per job (default R0.2, 0 = sharp); every gauge has an Inspect file too
 - **Tables** — rough vs finish, finished data, gear data, machine setup and coating,
   each exportable as `.csv` for CAD table import
 - **History** — every part you generate is logged locally with the complete input
@@ -31,15 +31,23 @@ embedded in the page; their copyright notices and the licence text are in
 ## The DXF panel
 
 Every profile DXF comes from one panel, read top to bottom: **1 · Stage** (drawing,
-soft, and pre/post-coat or pre/post-HT when sections 07/08 are on), **2 · Limit**
-(MIN · MID · MAX, each labelled MMC or LMC for the part type), **3 · File** (Profile to
+soft, and pre/post-coat or pre/post-HT when sections 07/08 are on), **2 · Part limit — or the gauge**
+(MIN · MID · MAX, each labelled MMC or LMC for the part type; or the GO / NO-GO gauge for
+that stage), **3 · File** (Profile to
 cut or model, or Inspect — the same profile with two pins, a measuring line whose length
 is the pin value, the ∅ arcs and labels, to check in CAD — for plain and missing-gap
 splines; a missing-gap z(Z) part is measured in two of its z cut spaces, so its file gives
 the z-fold value, and the drawing's Z-tooth pin value is reference only; not for gears or
 missing-tooth parts). The file name it will write is
 shown before Download is pressed, with a warning if it is long enough to trouble Creo's
-sketch import. Tables and gauges stay in their stage groups below the panel.
+sketch import. Tables stay in their stage groups below the panel.
+
+Since v39 the GO and NO-GO gauges are chosen in step 2 too. Their Profile file is the
+gauge DXF exactly as before; their Inspect file draws the gauge with the part's check pins
+seated on its own flanks, the line whose length is the gauge's over / between pins value,
+and its major / form / minor ∅ named for what each one clears on the part — not for gears,
+nor yet for z(Z) missing-gap / missing-tooth gauges. Any Inspect file warns when its pin
+bottoms on the root before it reaches the flanks (a larger pin is needed there).
 
 ## Tooth patterns
 
