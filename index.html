@@ -807,7 +807,7 @@
       <div class="header-title">DXF <span>Generator</span></div>
       <div class="header-subtitle">ANSI B92.1 / ISO 4156 splines + SPUR &amp; HELICAL gears · v7 · exact polyline · soft-stage grinding stock + HT distortion + rough/finish/gear tables</div>
     </div>
-    <div class="header-badge">KAIZEN TOOL v39 ·SPLINE + GEAR + COATING + HT</div>
+    <div class="header-badge">KAIZEN TOOL v40 ·SPLINE + GEAR + COATING + HT</div>
   </header>
 
   <div class="main">
@@ -4309,7 +4309,7 @@ function inspectStageLine(p, g, st) {
          `${p.htDir === 'post' ? 'POST-HT' : 'PRE-HT'} PART - SECTION 08`;
 }
 // v39: the generator version printed on every Inspect file (part and gauge).
-const GEN_VERSION = 'v39';
+const GEN_VERSION = 'v40';
 function buildInspectDXF(p, which, stage) {
   const { pp, gg, st, g } = inspectParams(p, which, stage);
   const sp = st.sp;                                              // the stage's params — its own ∅ bands
@@ -5639,6 +5639,27 @@ function buildStageRows(p, g, sp, gs, Wf, Ws, full) {
   return rows;
 }
 
+// ⛔ CREO RULE (v40, 17.12.2026): Creo's Table ▸ Table from File REFUSES a .csv whose rows
+// have different numbers of columns ("some rows have more columns than others"). v35–v39
+// broke it in EVERY gauge table — the label "GAUGE CLEARANCE c ON DIA (TIP AND ROOT, FROM
+// THE PART LIMITS)" carried a comma, so that one row split into 4 columns under a 3-column
+// header — and the machine-setup table had a 3-cell note row under a 2-column header.
+// Every .csv this tool writes goes through creoCSV(): a comma inside a cell becomes " - ",
+// quotes and line breaks go, surplus EMPTY trailing cells are dropped (a real value is never
+// dropped), every row is padded to one width, and the width is checked before return.
+// Never build a .csv with join(',') by hand. (Same rule as the thread calculator's csvRect.)
+function creoCSV(rows) {
+  const cell = v => String(v === null || v === undefined ? '' : v)
+    .replace(/[\r\n\t]+/g, ' ').replace(/"/g, '').replace(/\s*,\s*/g, ' - ');
+  const used = r => { let n = r.length; while (n > 0 && r[n - 1] === '') n--; return n; };
+  const clean = rows.map(r => { const c = r.map(cell); return c.slice(0, used(c)); });
+  const W = Math.max(1, ...clean.map(r => r.length));
+  const out = clean.map(r => r.concat(Array(W - r.length).fill('')));
+  if (!out.every(r => r.length === W && r.join(',').split(',').length === W))
+    throw new Error('creoCSV: ragged rows survived — report this table');
+  return out.map(r => r.join(',')).join('\r\n');
+}
+
 // Generic table window: works for any column count (3-col finish-vs-soft,
 // 2-col finished-spline data). Note rows (only the first cell filled) span the
 // full width. In 3-col mode the soft column is bold.
@@ -5779,7 +5800,7 @@ function generateRoughTable() {
     ? ['ROUGH STAGE ' + word + ' DATA - PRE HEAT TREAT - ' + base.toUpperCase(), 'FOR REFERENCE ONLY', 'FOR REFERENCE ONLY', '']
     : ['ROUGH STAGE ' + word + ' DATA - PRE HEAT TREAT - ' + base.toUpperCase(), 'FOR REFERENCE ONLY', ''];
   const csvRows = [titleRow, header].concat(rows);
-  const csv = csvRows.map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -5901,7 +5922,7 @@ function generateFinishTable() {
     ? [word + ' DATA - FINISHED - ' + base.toUpperCase(), 'FOR REFERENCE ONLY', '']
     : [word + ' DATA - FINISHED - ' + base.toUpperCase()].concat(header.slice(1).map(() => ''));
   const csvRows = [titleRow, header].concat(rows);
-  const csv = csvRows.map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -5965,7 +5986,7 @@ function generateCoatTable() {
                  ' ' + UN + ' per surface · drawing = ' + p.coatDir.toUpperCase() + '-coating';
   const header = ['PARAMETER', 'PRE-COATING (MACHINE TO)', 'POST-COATING (FINISHED)'];
   const titleRow = ['SPLINE DATA - COATED - ' + base.toUpperCase(), '', ''];
-  const csv = [titleRow, header].concat(rows).map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV([titleRow, header].concat(rows));
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -6038,7 +6059,7 @@ function generateHtTable() {
                  ' · drawing = ' + p.htDir.toUpperCase() + '-HT · ' + (narrow ? 'band narrowed' : 'mid shifted');
   const header = ['PARAMETER', 'PRE-HT (CUT TO)', 'POST-HT (FINISHED)'];
   const titleRow = ['SPLINE DATA - HT DISTORTION - ' + base.toUpperCase(), '', ''];
-  const csv = [titleRow, header].concat(rows).map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV([titleRow, header].concat(rows));
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -6231,7 +6252,7 @@ function buildGaugeRows(p, g, gpGo, gGo, gpNo, gNo) {
     ['GAUGE TIP DIA (= PART FORM DIA)',  F(gpGo.Dtip) + (gpGo.tipHeld ? ' (HELD c CLEAR OF ROOT)' : ''),
                                          F(gpNo.Dtip) + (gpNo.tipHeld ? ' (HELD c CLEAR OF ROOT)' : '')],
     ['GAUGE ROOT DIA (CLEARS PART TIP LIMIT)', F(gpGo.Droot),         F(gpNo.Droot)],
-    ['GAUGE CLEARANCE c ON DIA (TIP AND ROOT, FROM THE PART LIMITS)', F(gpGo.gclrUsed), F(gpNo.gclrUsed)],
+    ['GAUGE CLEARANCE c ON DIA (TIP AND ROOT - FROM THE PART LIMITS)', F(gpGo.gclrUsed), F(gpNo.gclrUsed)],
     ['GAUGE FORM DIA (= PART TIP LIMIT)', F(gpGo.DForm),              F(gpNo.DForm)],
     ['GAUGE ROOT FILLET (DERIVED)',      F(gGo.rfUsed),               F(gNo.rfUsed)],
     ['GAUGE TIP BREAK RAD',              gpGo.rtip > 0 ? F(gpGo.rtip) : 'SHARP', gpNo.rtip > 0 ? F(gpNo.rtip) : 'SHARP'],
@@ -6301,7 +6322,7 @@ function generateGaugeReport(kind, stage) {
   const rows   = (kind ? [['STAGE THESE GAUGES CHECK', stgTxt, stgTxt]] : [])
                  .concat(buildGaugeRows(ps, g, gpGo, gGo, gpNo, gNo));
   const csvRows = [['GO / NO-GO SPLINE GAUGE DATA - ' + base.toUpperCase(), '', ''], header].concat(rows);
-  const csv = csvRows.map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -6392,7 +6413,7 @@ function generateGearTable() {
   const header = ['PARAMETER', 'VALUE'];
   const rows   = buildGearDataRows(p, g, Wf);
   const csvRows = [['GEAR DATA - ' + base.toUpperCase(), ''], header].concat(rows);
-  const csv = csvRows.map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
@@ -6417,7 +6438,7 @@ function buildMachineRows(p, g, Wf) {
   const F4 = v => (v === null || v === undefined || isNaN(v)) ? '-' : (inch ? (v/25.4).toFixed(4) : v.toFixed(4));
   const mLab = internal ? 'BETWEEN BALLS' : 'OVER BALLS';
   const rows = [
-    ['CUT AS A NORMAL SPLINE OF THIS TOOTH COUNT - MACHINE HAS NO ' + altModeTxt(p) + ' OPTION', '', ''],
+    ['CUT AS A NORMAL SPLINE OF THIS TOOTH COUNT - MACHINE HAS NO ' + altModeTxt(p) + ' OPTION', ''],
     ['NO OF TEETH TO CUT (= index positions)', String(p.z)],
     ['FULL DIN TOOTH COUNT (reference only)',  String(p.zFull)],
     inch ? ['DIAMETRAL PITCH [1/IN]', (25.4/g.module).toFixed(4)]
@@ -6471,7 +6492,7 @@ function generateMachineTable() {
   const header = ['MACHINE PARAMETER', 'VALUE'];
   const rows   = buildMachineRows(p, g, Wf);
   const csvRows = [['MACHINE SETUP - ' + altModeTxt(p) + ' SPLINE ' + base.toUpperCase(), ''], header].concat(rows);
-  const csv = csvRows.map(r => r.join(',')).join('\r\n');
+  const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
   const w = window.open('', '_blank');
   if (!w) { setStatus('ERROR: pop-up blocked — allow pop-ups for the table', 'err'); return; }
