@@ -22,7 +22,10 @@ embedded in the page; their copyright notices and the licence text are in
   pre-coating size to machine and the post-coating finished size, with the
   tolerance consequences worked out
 - **GO / NO-GO gauges** — the mating profile at the max-material effective and least-material actual limits, with the effective pair carried through the soft, coating and HT stages; the gauge
-  tooth tip break is set per job (default R0.2, 0 = sharp); every gauge has an Inspect file too
+  tooth tip break is set per job (default R0.2, 0 = sharp); every gauge has an Inspect file too.
+  Since v41 a hardened gauge's own route is covered: enter the gauge rough-grind stock in section 06
+  and every gauge table adds the size to rough-grind the gauge to before HT (pins, W for a plug,
+  root ∅; tip ∅ reference only) — blank keeps the table exactly as before
 - **Tables** — rough vs finish, finished data, gear data, machine setup and coating,
   each exportable as `.csv` for CAD table import
 - **History** — every part you generate is logged locally with the complete input

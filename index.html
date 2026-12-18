@@ -807,7 +807,7 @@
       <div class="header-title">DXF <span>Generator</span></div>
       <div class="header-subtitle">ANSI B92.1 / ISO 4156 splines + SPUR &amp; HELICAL gears · v7 · exact polyline · soft-stage grinding stock + HT distortion + rough/finish/gear tables</div>
     </div>
-    <div class="header-badge">KAIZEN TOOL v40 ·SPLINE + GEAR + COATING + HT</div>
+    <div class="header-badge">KAIZEN TOOL v41 ·SPLINE + GEAR + COATING + HT</div>
   </header>
 
   <div class="main">
@@ -1288,6 +1288,22 @@
               <div class="field-label">Gauge tooth tip break R · 0 = sharp <span class="unit">[mm]</span></div>
               <div class="field-name">r gauge tip (blank = 0.2)</div>
               <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="gtip" value="" min="0" step="0.01" oninput="onChange()">
+            </div>
+          </div>
+          <!-- v41 (18.12.2026): the GAUGE's own route — rough grind with stock, HT, finish grind.
+               Blank = the gauge is finished directly; every gauge table stays exactly as v40. -->
+          <div class="field-row">
+            <div class="field">
+              <div class="field-label">Gauge rough-grind stock before HT <span class="unit">[mm]</span></div>
+              <div class="field-name">a_g (blank = none)</div>
+              <input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" id="gstock" value="" min="0" step="0.01" oninput="onChange()">
+            </div>
+            <div class="field">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--text3);line-height:1.6;margin-top:auto">
+                Stock on W / pins + root &empty;. Filled in &rarr; every Gauge Table adds the ROUGH GRIND rows:
+                the size to grind the gauge to BEFORE HT. Finish grind after HT = the gauge measurement.
+                Tip &empty; = reference only.
+              </div>
             </div>
           </div>
           <div class="field-row">
@@ -1814,7 +1830,7 @@ function isInch() { return document.getElementById('tunit').value === 'inch'; }
 // holds P [1/in] in dp mode), angles (alpha/beta/start), xn, nsegs, spank.
 const LINEAR_IDS = ['Dtip','Droot','Dtip_top','Dtip_mid','Dtip_bot','Droot_top','Droot_mid','Droot_bot',
                     'DForm','D','Db','smax','smin','effmin','effmax','mmax','mmin','rfil','rtip','pin','allow','gclr',
-                    'coat_min','coat_max','ht_min','ht_max','aroot','atip','gtip'];
+                    'coat_min','coat_max','ht_min','ht_max','aroot','atip','gtip','gstock'];
 let _lastUnit = null;   // set at init; onUnitChange converts only on a real flip
 function onUnitChange() {
   const inch = isInch();
@@ -2304,6 +2320,7 @@ function getParams() {
     tunit: document.getElementById('tunit').value,                   // master units switch: 'mm' | 'inch' (inputs, readouts, tables, report)
     gclr:  evalNum(document.getElementById('gclr').value) * UF,   // gauge root ↔ part tip clearance [mm]; NaN = 0.25
     gtip:  evalNum(document.getElementById('gtip').value) * UF,   // gauge tooth tip break R [mm]; NaN = 0.2, 0 = sharp (v33)
+    gstock: evalNum(document.getElementById('gstock').value) * UF, // gauge rough-grind stock before HT [mm]; NaN/0 = none (v41)
   };
 }
 
@@ -2383,6 +2400,7 @@ function validate(p) {
   }
   { const e = effErr(p); if (e) return e; }
   if (!isNaN(p.gclr) && p.gclr<0)      return 'Gauge clearance ≥ 0 (or blank)';
+  if (!isNaN(p.gstock) && p.gstock<0)  return 'Gauge rough-grind stock ≥ 0 (or blank)';
   if (p.gtip<0)                        return 'Gauge tooth tip break ≥ 0 (0 = sharp, blank = 0.2)';
   if (p.spank !== 0 && (p.spank < 2 || p.spank > p.z - 1)) return 'Base tangent teeth k must be 2 … z−1 (or blank = auto)';
   if (isNaN(p.nsegs)||p.nsegs<4)      return 'n_segs must be ≥ 4';
@@ -2576,7 +2594,7 @@ function onPartTypeChange() {
   });
   // GEAR mode: spline GO/NO-GO gauges do not apply (master gear / rolling test)
   // — buttons are already gated, grey the section-06 inputs too (10.07.2026)
-  ['effmin','effmax','gclr','gtip'].forEach(id => {
+  ['effmin','effmax','gclr','gtip','gstock'].forEach(id => {
     document.getElementById(id).disabled = gear;
     fieldOf(id).classList.toggle('derived', gear);
   });
@@ -4309,7 +4327,7 @@ function inspectStageLine(p, g, st) {
          `${p.htDir === 'post' ? 'POST-HT' : 'PRE-HT'} PART - SECTION 08`;
 }
 // v39: the generator version printed on every Inspect file (part and gauge).
-const GEN_VERSION = 'v40';
+const GEN_VERSION = 'v41';
 function buildInspectDXF(p, which, stage) {
   const { pp, gg, st, g } = inspectParams(p, which, stage);
   const sp = st.sp;                                              // the stage's params — its own ∅ bands
@@ -6225,7 +6243,10 @@ function generateGaugeDXF(which) {
   }, 10);
 }
 
-function buildGaugeRows(p, g, gpGo, gGo, gpNo, gNo) {
+// `rough` (v41): the gauge's own ROUGH GRIND rows (buildGaugeRoughRows) or null. Null = the v40
+// table, row for row; given = the finish measurement is named FINISH GRIND and the rough rows
+// follow it, before the notes — the table then reads in the order the gauge is made.
+function buildGaugeRows(p, g, gpGo, gGo, gpNo, gNo, rough) {
   const internalPart = p.stype !== 'external';
   const inch = p.tunit === 'inch';
   const F = v => (v === null || v === undefined || isNaN(v)) ? '-' : (inch ? (v/25.4).toFixed(4) : v.toFixed(3));
@@ -6237,7 +6258,7 @@ function buildGaugeRows(p, g, gpGo, gGo, gpNo, gNo) {
   // "MAX EFFECTIVE / MIN ACTUAL" for both types — right for a shaft, backwards for a
   // hub, whose GO checks the MIN effective space width and NO-GO the MAX actual.
   const pLab = internalPart ? 'SPACE WIDTH' : 'TOOTH THICKNESS';
-  return [
+  const head = [
     ['GAUGE TYPE',                       gLab,                        gLab + ' - SECTOR'],
     ['CHECKS',                           (internalPart ? 'MIN' : 'MAX') + ' EFFECTIVE ' + pLab + ' (COMPOSITE)',
                                          (internalPart ? 'MAX' : 'MIN') + ' ACTUAL ' + pLab + ' (LOCAL)'],
@@ -6257,12 +6278,80 @@ function buildGaugeRows(p, g, gpGo, gGo, gpNo, gNo) {
     ['GAUGE ROOT FILLET (DERIVED)',      F(gGo.rfUsed),               F(gNo.rfUsed)],
     ['GAUGE TIP BREAK RAD',              gpGo.rtip > 0 ? F(gpGo.rtip) : 'SHARP', gpNo.rtip > 0 ? F(gpNo.rtip) : 'SHARP'],
     ['CHECK PIN DIA',                    F(p.pin),                    F(p.pin)],
-    ['GAUGE MEAS '+mLab,                 F(gGo.pinM),                 F(gNo.pinM)],
+    ['GAUGE MEAS '+mLab + (rough ? ' - FINISH GRIND (AFTER HT)' : ''), F(gGo.pinM), F(gNo.pinM)],
+  ];
+  const notes = [
     ['DXF CLOCKED TO MATE THE PART DXF ORIENTATION', '', ''],
     ['GO MUST PASS FULL LENGTH - NO-GO MUST NOT PASS (SECTOR: 2 OPPOSING SECTORS OF ~2 TEETH)', '', ''],
     ['GAUGE-MAKER TOLERANCE + WEAR ALLOWANCE TO BE TAKEN INTO THE PART ZONE', '', ''],
     [(inch ? 'ALL DIMENSIONS INCH' : 'ALL DIMENSIONS MM'), '', ''],
   ];
+  return rough ? head.concat(rough, notes) : head.concat(notes);
+}
+
+// ── GAUGE ROUGH GRIND — the gauge's OWN route (v41, 18.12.2026) ─────────────
+// A hardened gauge is made like a hard-finished part: rough-ground with stock, heat treated,
+// then finish-ground to the size the gauge table already gives. Until v41 no table said what
+// to rough-grind it to before HT. A gauge is a spline of the opposite type, so its rough stage
+// is the SAME soft-stage offset the parts use (softParams — the KAPP convention, confirmed
+// against the KAPP software 03.07.2026): stock a_g on W / pins and on the root ∅, a_g/2 per
+// flank normal. Decisions (Emil, 18.12.2026):
+//   * TIP ∅ not ground on the KAPP — turned, or ground in an operation of its own — so it is
+//     carried unchanged and printed as REFERENCE only (tipStock off).
+//   * ROOT ∅ ground with the flanks — carries a_g, as on the part (aroot = a_g).
+//   * NO HT DISTORTION for the gauge — it is always hard-finished; the stock absorbs it.
+// The gauge's stock is its own value, never the part's section-05 allowance.
+function gaugeRoughStock(p) { return (!isNaN(p.gstock) && p.gstock > 0) ? p.gstock : 0; }
+function gaugeRough(gp, gg, a) {
+  try {
+    const rp = Object.assign({}, gp, { allow: a, aroot: NaN, tipStock: false, atip: NaN });
+    const rs = softParams(rp, gg);
+    const rg = buildGaugeGeom(rs);                     // may drop the tip break to sharp, like the finish gauge
+    return { rp: rs, rg, W: baseTangent(gp, gg) };     // W: the FINISH gauge's span (plug only; ring → null)
+  } catch (e) { return { err: e.message }; }
+}
+// The reasons softParams can refuse, in ASCII for the Creo .csv (the full text goes to the status line).
+function gaugeRoughWhy(msg) {
+  return /fillet/i.test(msg)  ? 'NOT POSSIBLE - a_g/2 REACHES THE GAUGE ROOT FILLET'
+       : /crosses/i.test(msg) ? 'NOT POSSIBLE - ROOT DIA CROSSES THE TIP DIA'
+       : /≤ 0/.test(msg)      ? 'NOT POSSIBLE - THE TOOTH OR SPACE CLOSES'
+       : 'NOT POSSIBLE - SEE THE STATUS LINE';
+}
+function buildGaugeRoughRows(p, a, rGo, rNo) {
+  const internalPart = p.stype !== 'external';
+  const inch = p.tunit === 'inch';
+  const F = v => (v === null || v === undefined || isNaN(v)) ? '-' : (inch ? (v/25.4).toFixed(4) : v.toFixed(3));
+  const wLab = internalPart ? 'TOOTH THICKNESS' : 'SPACE WIDTH';    // the gauge is the opposite type
+  const mLab = internalPart ? 'OVER PINS' : 'BETWEEN PINS';
+  const C = (r, fn) => r.err ? '-' : fn(r);
+  const rows = [
+    ['GAUGE ROUGH GRIND BEFORE HT - STOCK a_g ' + F(a) + ' ON W / PINS AND ROOT DIA', '', ''],
+  ];
+  if (rGo.err || rNo.err)
+    rows.push(['ROUGH GRIND', rGo.err ? gaugeRoughWhy(rGo.err) : '', rNo.err ? gaugeRoughWhy(rNo.err) : '']);
+  rows.push(
+    ['ROUGH GAUGE ' + wLab + ' AT PITCH DIA', C(rGo, r => F(r.rg.swMid)), C(rNo, r => F(r.rg.swMid))],
+    ['ROUGH GAUGE MEAS ' + mLab + ' (SAME PIN)', C(rGo, r => F(r.rg.pinM)), C(rNo, r => F(r.rg.pinM))]);
+  // A PLUG gauge (external form — the gauge of a hub) can be measured over k teeth with a mic,
+  // like the part's rough table; a RING gauge cannot (baseTangent → null), pins only. k is picked
+  // on the FINISH gauge and kept for the rough one — same rule as the part tables.
+  const Wr = r => (r.err || !r.W) ? null : baseTangent(r.rp, r.rg, r.W.k);
+  const WrGo = Wr(rGo), WrNo = Wr(rNo);
+  if ((rGo.W && !rGo.err) || (rNo.W && !rNo.err)) {
+    const k  = r => (r.err || !r.W) ? '-' : String(r.W.k);
+    const ws = (W, v) => !W ? '-' : F(v) + (W.seats ? '' : ' CHECK SEATING');
+    rows.push(
+      ['GAUGE BASE TANGENT - TEETH SPANNED k', k(rGo), k(rNo)],
+      ['GAUGE BASE TANGENT W - FINISH GRIND (AFTER HT)', rGo.err ? '-' : ws(rGo.W, rGo.W && rGo.W.mid), rNo.err ? '-' : ws(rNo.W, rNo.W && rNo.W.mid)],
+      ['ROUGH GAUGE BASE TANGENT W', ws(WrGo, WrGo && WrGo.mid), ws(WrNo, WrNo && WrNo.mid)]);
+  }
+  rows.push(
+    ['ROUGH GAUGE ROOT DIA', C(rGo, r => F(r.rp.Droot)), C(rNo, r => F(r.rp.Droot))],
+    ['ROUGH GAUGE ROOT FILLET', C(rGo, r => F(r.rg.rfUsed) + (r.rg.fullFillet ? ' FULL' : '')),
+                                C(rNo, r => F(r.rg.rfUsed) + (r.rg.fullFillet ? ' FULL' : ''))],
+    ['GAUGE TIP DIA - REF ONLY (FINISHED SIZE - NOT CUT ON THIS OP)', C(rGo, r => F(r.rp.Dtip)), C(rNo, r => F(r.rp.Dtip))],
+    ['STOCK PER FLANK (NORMAL TO SURFACE)', F(a / 2), F(a / 2)]);
+  return rows;
 }
 
 // ── GAUGE TABLE — for the drawing stage, or for a coating / HT stage ──
@@ -6319,8 +6408,14 @@ function generateGaugeReport(kind, stage) {
   const title  = base + ' — GAUGES FOR ' + (g.internal ? 'INTERNAL' : 'EXTERNAL') + ' SPLINE' +
                  (kind ? ' · ' + stgTxt : '');
   const header = ['PARAMETER', 'GO GAUGE', 'NO-GO GAUGE'];
+  // v41: the gauge's own rough grind before HT — only when section 06 carries a stock.
+  const aG = gaugeRoughStock(ps);
+  const rGo = aG > 0 ? gaugeRough(gpGo, gGo, aG) : null;
+  const rNo = aG > 0 ? gaugeRough(gpNo, gNo, aG) : null;
+  const rough = aG > 0 ? buildGaugeRoughRows(ps, aG, rGo, rNo) : null;
+  const roughErr = aG > 0 ? [rGo.err ? 'GO: ' + rGo.err : '', rNo.err ? 'NO-GO: ' + rNo.err : ''].filter(Boolean).join(' · ') : '';
   const rows   = (kind ? [['STAGE THESE GAUGES CHECK', stgTxt, stgTxt]] : [])
-                 .concat(buildGaugeRows(ps, g, gpGo, gGo, gpNo, gNo));
+                 .concat(buildGaugeRows(ps, g, gpGo, gGo, gpNo, gNo, rough));
   const csvRows = [['GO / NO-GO SPLINE GAUGE DATA - ' + base.toUpperCase(), '', ''], header].concat(rows);
   const csv = creoCSV(csvRows);
   const tsv = [header].concat(rows).map(r => r.join('\t')).join('\r\n');
@@ -6329,8 +6424,10 @@ function generateGaugeReport(kind, stage) {
   w.document.write(buildStageTableHTML('GO / NO-GO SPLINE GAUGE DATA' + (kind ? ' · ' + stgLab : ''),
                                        title, header, rows, csv, tsv, base + '_GAUGE_TABLE.csv'));
   w.document.close();
-  const effWarn = (!hasGoEff(p) ? ' · ⚠ NO EFFECTIVE LIMIT — GO USES ACTUAL' : '') + gaugeTipWarn(gpGo);
-  setStatus('✓ ' + stgLab + ' GAUGE TABLE OPENED — GO & NO-GO DXFs from the buttons beside it · .csv for Creo' + effWarn,
+  const effWarn = (!hasGoEff(p) ? ' · ⚠ NO EFFECTIVE LIMIT — GO USES ACTUAL' : '') + gaugeTipWarn(gpGo) +
+                  (roughErr ? ' · ⚠ GAUGE ROUGH GRIND — ' + roughErr : '');
+  setStatus('✓ ' + stgLab + ' GAUGE TABLE OPENED — GO & NO-GO DXFs from the buttons beside it · .csv for Creo' +
+            (aG > 0 ? ' · ROUGH GRIND ROWS (a_g ' + fromMM(aG, 3) + unitSuffix() + ')' : '') + effWarn,
             effWarn ? 'warn' : 'ok');
 }
 
@@ -6896,7 +6993,7 @@ const FIELD_IDS = ['partno','fname','fname_auto','stype','sizemode','anchor','z'
                    'ptype','beta','hand','xn','ganchor',
                    'coat_on','coat_dir','coat_min','coat_max',
                    'ht_on','ht_dir','ht_sign','ht_basis','ht_mode','ht_min','ht_max',
-                   'aroot','tipstock','atip','gtip'];
+                   'aroot','tipstock','atip','gtip','gstock'];
 
 // ── HISTORY — every part generated on this machine (06.08.2026) ─
 // "A log of the splines/gears that were generated, with the exact values used."
@@ -7035,6 +7132,7 @@ function histRestore(id) {
   migrateTeff(e.fields);                   // pre-v29 entry: `teff` → the effective pair
   migrateSoftDia(e.fields);                // pre-v32 entry: ∅ allowances back to their defaults
   migrateGaugeTip(e.fields);               // pre-v33 entry: gauge tip break back to its default (0.2)
+  migrateGaugeStock(e.fields);             // pre-v41 entry: no gauge rough-grind stock
   // An entry logged before v20 has no fname_auto — its name was typed by hand, so
   // treat it as MANUAL. Anything else would recompute over the stored name and break
   // the guarantee that LOAD reproduces the entry exactly.
@@ -7124,6 +7222,7 @@ function loadState() {
   migrateTeff(s);
   migrateSoftDia(s);
   migrateGaugeTip(s);
+  migrateGaugeStock(s);
   return s;   // raw stored object — init uses it to migrate pre-mode-select states
 }
 
@@ -7132,6 +7231,14 @@ function loadState() {
 function migrateGaugeTip(f) {
   if (!f || f.gtip !== undefined) return;
   document.getElementById('gtip').value = '';
+}
+
+// v41 MIGRATION — section 06 gained the gauge rough-grind stock (`gstock`). An entry from before
+// v41 has none, and a LOAD only writes the ids it carries: clear it, so the part on screen cannot
+// lend that entry its value. Blank = no rough-grind rows, exactly how its tables were made.
+function migrateGaugeStock(f) {
+  if (!f || f.gstock !== undefined) return;
+  document.getElementById('gstock').value = '';
 }
 
 // v32 MIGRATION — section 05 gained its own ∅ allowances (aroot / tipstock / atip). A stored
